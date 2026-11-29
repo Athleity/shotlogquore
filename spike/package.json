@@ -1,0 +1,14 @@
+{
+  "name": "shotlog-diana-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:precompiles": "node check-precompiles.mjs",
+    "simulate": "node simulate.mjs"
+  },
+  "dependencies": {
+    "@qorechain/evm": "0.14.0",
+    "@qorechain/pqc": "0.2.3",
+    "viem": "2.53.1"
+  }
+}

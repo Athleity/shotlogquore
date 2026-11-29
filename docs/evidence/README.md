@@ -1,0 +1,27 @@
+# On-chain evidence
+
+One row per real transaction or reading on qorechain-diana. Add rows as they happen. Include failed attempts that were meant to fail.
+
+| What | Account (qor1) | Tx hash or file | What it shows |
+|---|---|---|---|
+| PQC key registration | | | First transaction of the account, classical signature only, with proof of possession |
+| First hybrid transaction | | | Classical and ML-DSA-87 signatures together |
+| Deployment of ShotLog | | | Contract address and block |
+| Scoped EVM window opened | | | allowed-targets lists only ShotLog |
+| commitPlan | | | Plan committed in an earlier block |
+| submitRun referencing the plan | | | Signature verified by pqcVerify, planHash set |
+| submitRun with outcome Failed | | | Failed runs are recorded |
+| Second submitRun by same author | | | prevHead equals the first run's new head |
+| submitRun | | | Signature verified by pqcVerify |
+| attest | | | Second account |
+| Attack: bad signature | | | Reverts with BadSignature |
+| Attack: replay | | | Reverts on nonce |
+| Attack: no live window | | | Refused on the EVM lane |
+| Attack: window open with classical key only | | | Refused |
+| Attack: stale head or reused signature | | | Reverts BadSignature |
+| Attack: other account uses my signature | | | Reverts BadSignature |
+| Attack: author attests own run | | | Reverts AuthorCannotAttest |
+| Attack: unlisted target under scoped window | | | Refused, code 28 |
+| Real PQC account and window reads | `qor178nscfyp0cq2ac5x7un4u98xrj4ayp6pt0kw08` and the zero address | [T-00 diana reads](../reference/spike-log.md#diana-reads) | Real response shapes for an unregistered account, a registered key without proof of possession, and absent windows. |
+| Deterministic ML-DSA-87 precompile checks | | [T-00 diana reads](../reference/spike-log.md#diana-reads) | `pqcKeyStatus` decoded four values. `pqcVerify` accepted plain and prefixed fixtures and refused changed data. |
+| Probe bytecode and gas simulation | | [T-00 diana simulation](../reference/spike-log.md#diana-simulation) | Compiled Cancun bytecode executed on diana in `eth_call`. The measured verifier call returned `true`. |

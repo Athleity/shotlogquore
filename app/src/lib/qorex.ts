@@ -1,0 +1,77 @@
+import { toEvmAddress } from "@qorechain/evm/window";
+import { discoverQorexEip1193, getQorexNative, hasCapability, type Eip1193ProviderLike, type QorexNativeProvider } from "@qorechain/qorex-types";
+import { getAddress, isAddress, toHex, type Address } from "viem";
+import { COSMOS_CHAIN_ID, EVM_CHAIN_ID } from "./config";
+
+type Native = Omit<QorexNativeProvider, "signArbitrary"> & {
+  signArbitrary?: (chainId: string, signer: string, data: string) => Promise<unknown>;
+};
+
+export type Wallet = { address: Address; qorAddress: string; accounts: Address[]; evm: Eip1193ProviderLike; native: Native };
+
+async function checkNetwork(evm: Eip1193ProviderLike) {
+  const chain = await evm.request({ method: "eth_chainId" });
+  if (typeof chain !== "string" || Number(chain) !== EVM_CHAIN_ID) {
+    throw new Error("Switch QoreX to testnet (diana), then reconnect.");
+  }
+}
+
+async function walletAccount(evm: Eip1193ProviderLike, native: Native, request: boolean): Promise<Wallet> {
+  await checkNetwork(evm);
+  if (request) await native.enable(COSMOS_CHAIN_ID);
+  const accountsValue = await evm.request({ method: request ? "eth_requestAccounts" : "eth_accounts" });
+  const accounts = Array.isArray(accountsValue) ? accountsValue.filter((value): value is Address =>
+    typeof value === "string" && isAddress(value, { strict: false })).map((value) => getAddress(value)) : [];
+  const { bech32Address: qorAddress } = await native.getKey(COSMOS_CHAIN_ID);
+  if (request && hasCapability(native, "listAccounts")) {
+    const { accounts: nativeAccounts, activeIndex } = await native.listAccounts();
+    const active = nativeAccounts.find(({ index }) => index === activeIndex);
+    if (active?.address !== qorAddress) throw new Error("QoreX changed the selected account. Reconnect and choose a coin-60 account.");
+  }
+  const nativeAddress = getAddress(toEvmAddress(qorAddress));
+  const address = accounts.find((value) => value === nativeAddress);
+  if (!address) throw new Error("Choose the same coin-60 account for QoreX native and EVM access, then reconnect.");
+  return { address, qorAddress, accounts, evm, native };
+}
+
+export async function connectQorex(request = true): Promise<Wallet> {
+  const provider = await discoverQorexEip1193({ timeoutMs: 500 });
+  const evm = provider ?? window.qorex?.evm;
+  const native: Native | undefined = getQorexNative();
+  if (!evm || !native) throw new Error("Open this page in QoreX or install the QoreX extension.");
+  return walletAccount(evm, native, request);
+}
+
+export async function checkWallet(wallet: Wallet) {
+  const current = await walletAccount(wallet.evm, wallet.native, false);
+  if (current.address !== wallet.address || current.qorAddress !== wallet.qorAddress) {
+    throw new Error("The QoreX account changed. Reconnect and prepare a new signature.");
+  }
+}
+
+export function canSign(wallet: Wallet) {
+  const capabilities = wallet.native.capabilities;
+  return typeof wallet.native.signArbitrary === "function" &&
+    (!capabilities?.length || hasCapability(wallet.native, "signArbitrary"));
+}
+
+export function extractSignature(value: unknown) {
+  const envelope = value && typeof value === "object" && "pq" in value ? value.pq : null;
+  if (!envelope || typeof envelope !== "object" || !("algorithmId" in envelope) || envelope.algorithmId !== 1 ||
+      !("signature" in envelope) || typeof envelope.signature !== "string") {
+    throw new Error("QoreX did not return the documented ML-DSA-87 signature. Check the wallet version.");
+  }
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(envelope.signature), (character) => character.charCodeAt(0)); }
+  catch { throw new Error("QoreX returned an unreadable signature."); }
+  if (bytes.length !== 4627) throw new Error("The ML-DSA-87 signature must be 4,627 bytes.");
+  return toHex(bytes);
+}
+
+export async function signWithQorex(wallet: Wallet, data: string) {
+  await checkWallet(wallet);
+  if (!canSign(wallet) || !wallet.native.signArbitrary) throw new Error("Update QoreX to a version that supports message signing.");
+  // UNVERIFIED with the installed wallet. The contract and local verifier both check the bytes.
+  const response = await wallet.native.signArbitrary(COSMOS_CHAIN_ID, wallet.qorAddress, data);
+  return extractSignature(response);
+}
