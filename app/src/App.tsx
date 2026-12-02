@@ -157,8 +157,11 @@ function Home({ wallet, connect, connecting }: { wallet: Wallet | null; connect:
         </div>
       </div>
       <figure className="ledger-preview">
-        <figcaption><strong>Diana Run 1</strong><Link href="/run/1">Inspect the record</Link></figcaption>
-        <Link href="/run/1" aria-label="Open recorded Diana Run 1"><img src="/shotlog-run-preview.png" width="1440" height="900" alt="ShotLog showing the author, block and fingerprints for Diana Run 1" /></Link>
+        <figcaption>
+          <span className="caption">Photo by <External href="https://commons.wikimedia.org/wiki/File:IBM_Q_system_(Fraunhofer_2).jpg">IBM Research</External> · <External href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</External> · resized and cropped</span>
+          <Link href="/run/1">Inspect Diana Run 1</Link>
+        </figcaption>
+        <img src="/ibm-quantum-system-one.webp" width="1920" height="1332" fetchPriority="high" alt="IBM Quantum System One inside its illuminated glass enclosure" />
       </figure>
     </div>
     <section className="panel home-lookup" aria-labelledby="lookup-heading">
