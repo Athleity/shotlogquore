@@ -51,7 +51,7 @@ The browser uses EVM reads for the registered key and balance. The window row re
 ## Submit page
 
 Inputs: circuit file, counts file, backend (text), shots (integer, must equal the sum of counts, show a warning if not), software (text), seed (optional integer), notes (optional text, not signed, not stored).
-Validation: counts must parse as a JSON object of bitstrings to non-negative integers, all keys the same length, no empty object. Circuit file under 1 MB.
+Counts must use a nonempty JSON object with equally long bitstrings as keys and non-negative safe integers as values. Use decimal strings for probabilities. Circuit files must be UTF-8 plain text under 1 MB. Result files, including counts, probabilities and error logs, must be under 5 MB. The app checks file size before reading and validates the decoded content.
 Preview: three hashes, the manifest JSON as it will be hashed, and the message in readable form with the contract address, account and nonce.
 Buttons: Sign, Send. Send is disabled until the signature has been verified locally against the registered key.
 
@@ -94,7 +94,7 @@ Implement these mappings in `app/src/lib/errors.ts`. Confirm the window codes an
 
 ## Run page
 
-Shows run id, author (0x and qor1), block, time, manifest hash, result hash, key hash, agree and disagree counts, and an explorer link. Readers can upload the manifest or paste its JSON. The manifest fingerprint must match before it supplies the expected circuit fingerprint. The result fingerprint can be checked directly. Each check shows match or mismatch with both hashes. The attestation panel displays eligibility and any reason an account cannot attest.
+Shows run id, author (0x and qor1), block, time, manifest hash, result hash, key hash, agree and disagree counts, and an explorer link. Readers can upload the manifest or paste its JSON. Use fewer than 1,000,000 UTF-8 bytes for either input. The manifest fingerprint must match before it supplies the expected circuit fingerprint. The result fingerprint can be checked directly. Each check shows match or mismatch with both hashes. The attestation panel displays eligibility and any reason an account cannot attest.
 
 ## History page
 

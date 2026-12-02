@@ -11,7 +11,7 @@ export type Wallet = { address: Address; qorAddress: string; accounts: Address[]
 
 async function checkNetwork(evm: Eip1193ProviderLike) {
   const chain = await evm.request({ method: "eth_chainId" });
-  if (typeof chain !== "string" || Number(chain) !== EVM_CHAIN_ID) {
+  if (typeof chain !== "string" || !/^0x[0-9a-f]+$/i.test(chain) || BigInt(chain) !== BigInt(EVM_CHAIN_ID)) {
     throw new Error("Switch QoreX to testnet (diana), then reconnect.");
   }
 }
@@ -32,6 +32,7 @@ async function walletAccount(evm: Eip1193ProviderLike, native: Native, request: 
   const nativeAddress = getAddress(toEvmAddress(qorAddress));
   const address = accounts.find((value) => value === nativeAddress);
   if (!address) throw new Error("Choose the same coin-60 account for QoreX native and EVM access, then reconnect.");
+  await checkNetwork(evm);
   return { address, qorAddress, accounts, evm, native };
 }
 

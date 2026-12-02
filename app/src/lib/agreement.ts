@@ -59,6 +59,7 @@ export function compareCounts(original: Counts, replica: Counts) {
 
   const cells = [...new Set([...Object.keys(original), ...Object.keys(replica)])].sort();
   const pooledShots = originalShots + replicaShots;
+  if (!Number.isSafeInteger(pooledShots)) throw new Error("The combined shot count exceeds the safe integer range.");
   const firstShare = originalShots / pooledShots;
   const secondShare = replicaShots / pooledShots;
   const groups: { first: number; second: number }[] = [];

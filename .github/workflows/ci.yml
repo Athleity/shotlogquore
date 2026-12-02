@@ -38,3 +38,25 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [app, spike]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.11.1'
+      - name: Audit locked dependencies
+        working-directory: ${{ matrix.package }}
+        run: npm audit --audit-level=high --package-lock-only --ignore-scripts --include=dev --registry=https://registry.npmjs.org
+      - name: Check locked WebSocket versions
+        working-directory: ${{ matrix.package }}
+        run: >-
+          npm query '[name=ws]:semver(<5.2.8 || >=6.0.0 <6.2.7 || >=7.0.0 <7.5.14 || >=8.0.0 <8.23.0)'
+          --package-lock-only --offline --expect-result-count=0

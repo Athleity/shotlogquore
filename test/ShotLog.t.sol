@@ -49,6 +49,15 @@ contract MockPQCVerifier {
     }
 }
 
+contract AuthorScopedPlanMock {
+    mapping(address => mapping(bytes32 => uint256)) public commitmentBlock;
+
+    function commit(bytes32 planHash) external {
+        require(commitmentBlock[msg.sender][planHash] == 0);
+        commitmentBlock[msg.sender][planHash] = block.number;
+    }
+}
+
 contract ShotLogTest {
     ShotLogVm private constant vm =
         ShotLogVm(address(uint160(uint256(keccak256("hevm cheat code")))));
@@ -225,6 +234,19 @@ contract ShotLogTest {
             AUTHOR, PLAN_A,
             abi.encodeWithSelector(ShotLog.PlanExists.selector)
         );
+    }
+
+    function testProposedAuthorScopedModelAcceptsEquivalentPlans() public {
+        AuthorScopedPlanMock proposed = new AuthorScopedPlanMock();
+        vm.roll(100);
+        vm.prank(AUTHOR);
+        proposed.commit(PLAN_A);
+        vm.roll(101);
+        vm.prank(OTHER_AUTHOR);
+        proposed.commit(PLAN_A);
+
+        assert(proposed.commitmentBlock(AUTHOR, PLAN_A) == 100);
+        assert(proposed.commitmentBlock(OTHER_AUTHOR, PLAN_A) == 101);
     }
 
     function testCommitPlanRejectsUnregisteredKey() public {
@@ -407,6 +429,25 @@ contract ShotLogTest {
         ShotLog.Run memory run = shotLog.getRun(id);
         assert(run.planHash == PLAN_A);
         assert(shotLog.nonces(AUTHOR) == 2);
+    }
+
+    function testLegacyPlanKeepsItsOriginalRecordAcrossLaterRunReferences() public {
+        uint64 commitmentBlock = 100;
+        vm.roll(commitmentBlock);
+        _commitPlan(AUTHOR, PLAN_A);
+
+        vm.roll(commitmentBlock + 1);
+        uint256 first = _submit(AUTHOR, MANIFEST_A, RESULT_A, ShotLog.Outcome.Completed, PLAN_A);
+        vm.roll(commitmentBlock + 2);
+        uint256 second = _submit(AUTHOR, MANIFEST_B, RESULT_B, ShotLog.Outcome.Completed, PLAN_A);
+
+        (address planAuthor, uint64 height,, bytes32 keyHash) = shotLog.plans(PLAN_A);
+        ShotLog.Run memory firstRun = shotLog.getRun(first);
+        ShotLog.Run memory secondRun = shotLog.getRun(second);
+        assert(planAuthor == AUTHOR && height == commitmentBlock);
+        assert(keyHash == keccak256(bytes("registered-key")));
+        assert(firstRun.planHash == PLAN_A && height < firstRun.blockNumber);
+        assert(secondRun.planHash == PLAN_A && height < secondRun.blockNumber);
     }
 
     function testSubmitRejectsSignatureFromOldNonce() public {

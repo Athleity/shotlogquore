@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   canonicalCircuit,
   canonicalJson,
@@ -31,6 +31,10 @@ describe("canonicalCircuit", () => {
       expect(() => canonicalCircuit(text)).toThrow();
     }
   );
+
+  it("rejects binary control characters in circuit text", () => {
+    expect(() => canonicalCircuit("OPENQASM 2.0;\u0000")).toThrow("plain text");
+  });
 });
 
 describe("canonicalJson", () => {
@@ -92,6 +96,29 @@ describe("parseCounts", () => {
     });
   });
 
+  it("accepts decoded bitstrings and the largest safe count", () => {
+    expect(canonicalResult(String.raw`{"\u0031":0,"0":9007199254740991}`, "counts"))
+      .toBe('{"0":9007199254740991,"1":0}');
+  });
+
+  it.each([
+    '{"0":1,"0":2}',
+    String.raw`{"0":1,"\u0030":2}`,
+  ])("rejects duplicate decoded count keys: %s", (text) => {
+    expect(() => parseCounts(text)).toThrow("duplicate object keys");
+  });
+
+  it.each(["-0", "-0.0", "1e-400", "9007199254740992", "1.00000000000000001", "0.99999999999999999"])(
+    "rejects unsupported count number tokens: %s",
+    (number) => {
+      expect(() => parseCounts(`{"0":${number}}`)).toThrow("safe integers");
+    }
+  );
+
+  it.each(["1.0", "1e0", "1000e-3", "0.01e2"])("retains the historical fingerprint for exact integer token %s", (number) => {
+    expect(canonicalResult(`{"0":${number}}`, "counts")).toBe('{"0":1}');
+  });
+
   it.each([
     "not-json",
     "null",
@@ -104,7 +131,12 @@ describe("parseCounts", () => {
     '{"0":-1}',
     '{"0":1.5}',
     '{"0":"1"}',
-    '{"0":9007199254740992}',
+    '{"0":01}',
+    '{"0":+1}',
+    '{"0":NaN}',
+    '{"0":Infinity}',
+    '{"0":1,}',
+    '\u00a0{"0":1}',
   ])("rejects malformed counts: %s", (text) => {
     expect(() => parseCounts(text)).toThrow();
   });
@@ -151,9 +183,18 @@ describe("canonicalResult", () => {
   });
 
   it("preserves error-log text exactly", () => {
-    const log = "Execution failed\nBackend timeout\n";
+    const log = "Execution failed\r\nBackend timeout\n";
 
     expect(canonicalResult(log, "error-log")).toBe(log);
+  });
+
+  it.each(["", "\n\t", "Backend\u0000timeout"])("rejects an empty or binary error log", (text) => {
+    expect(() => canonicalResult(text, "error-log")).toThrow();
+  });
+
+  it("rejects duplicate decoded probability keys", () => {
+    expect(() => canonicalResult(String.raw`{"1":"0.5","\u0031":"0.75"}`, "probabilities"))
+      .toThrow("duplicate object keys");
   });
 
   it.each([
@@ -182,5 +223,27 @@ describe("readText", () => {
     );
 
     await expect(readText(file)).rejects.toThrow();
+  });
+
+  it.each([
+    ["circuit", 1_000_000, "1 MB"],
+    ["result", 5_000_000, "5 MB"],
+    ["manifest", 1_000_000, "1 MB"],
+    ["plan", 1_000_000, "1 MB"],
+  ] as const)("rejects an oversized %s file before reading", async (kind, size, label) => {
+    const mockFile = new File([], `${kind}.txt`);
+    vi.spyOn(mockFile, "size", "get").mockReturnValue(size);
+    const read = vi.spyOn(mockFile, "arrayBuffer");
+
+    await expect(readText(mockFile, kind)).rejects.toThrow(`smaller than ${label}`);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("rejects a zero-byte file before reading", async () => {
+    const file = new File([], "empty.json");
+    const read = vi.spyOn(file, "arrayBuffer");
+
+    await expect(readText(file)).rejects.toThrow("with content");
+    expect(read).not.toHaveBeenCalled();
   });
 });

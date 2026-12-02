@@ -34,7 +34,7 @@ Each feature needs production acceptance evidence from supported infrastructure,
 
 ## 2. Current Project Status
 
-The baseline below records the reviewed Diana implementation. Production sign-off follows the criteria in section 18.
+The baseline below records the reviewed Diana implementation. The master audit tracks subsequent remediation and verification. Production sign-off follows the criteria in section 18. [Master audit](MASTER_AUDIT.md).
 
 ### 2.1 Implemented
 
@@ -86,7 +86,7 @@ The review reran the local builds and suites at `46a508b`. The [Diana evidence l
 4. The current Hadamard example uses Node.js random 50/50 sampling. It is not proof of execution by a quantum simulator or quantum hardware.
 5. Independent replication must be demonstrated by another eligible account performing a genuine independent execution and attesting to the result.
 6. A testnet deployment does not establish mainnet readiness.
-7. The defensive source audit and dependency advisory check are complete. Remediation, an independent security sign-off, load testing, operational monitoring, recovery procedures, and release governance still require evidence.
+7. The Diana deployment uses a global plan commitment key. Independent preregistration of identical settings needs a versioned contract revision. The security review records browser, artifact and dependency fixes. Independent sign-off, production load, recovery and operations still require evidence. [Migration proposal](PLAN_COMMITMENTS.md), [security review](SECURITY_REVIEW.md).
 
 ---
 

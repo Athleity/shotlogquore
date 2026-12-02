@@ -6,7 +6,7 @@ import { compareCounts } from "../lib/agreement";
 import { parseCounts, readText, type ResultKind } from "../lib/canonical";
 import { hasAttested } from "../lib/chain";
 import type { Deployment } from "../lib/config";
-import { hashResult } from "../lib/hash";
+import { hashJson, hashResult } from "../lib/hash";
 import type { Action } from "../lib/message";
 import type { Wallet } from "../lib/qorex";
 
@@ -33,12 +33,15 @@ export function Attestation({ deployment, id, author, outcome, resultHash, walle
   const ownRun = wallet?.address.toLowerCase() === author.toLowerCase();
   const eligibility = useResource(outcome === 0 && wallet && !ownRun ? loadEligibility : null);
   const loadComparison = useCallback(async () => {
-    const [first, second] = await Promise.all([readText(original!), readText(replica!)]);
-    const checked = hashResult(first, kind);
+    const [first, second] = await Promise.all([readText(original!, "result"), readText(replica!, "result")]);
+    const originalCounts = kind === "counts" ? parseCounts(first) : null;
+    const checked = originalCounts ? hashJson(originalCounts) : hashResult(first, kind);
     if (checked !== resultHash) throw new Error("The original file fingerprint differs from the submitted result.");
-    const replicaResultHash = hashResult(second, kind);
-    const suggestion = kind === "counts" ? compareCounts(parseCounts(first), parseCounts(second)) : null;
-    return { replicaResultHash, suggestion };
+    if (originalCounts) {
+      const replicaCounts = parseCounts(second);
+      return { replicaResultHash: hashJson(replicaCounts), suggestion: compareCounts(originalCounts, replicaCounts) };
+    }
+    return { replicaResultHash: hashResult(second, kind), suggestion: null };
   }, [original, replica, kind, resultHash]);
   const comparison = useResource(outcome === 0 && original && replica ? loadComparison : null);
   const eligible = wallet && eligibility.status === "ready" && !eligibility.value;
@@ -56,7 +59,7 @@ export function Attestation({ deployment, id, author, outcome, resultHash, walle
         <Transaction action={action} wallet={wallet} deployment={deployment} connect={connect} onBusyChange={setTransactionBusy}
           onConfirmed={() => { setRefresh((value) => value + 1); onConfirmed(); }} />
       </> : <>
-        <p>Check the original result against the ledger, then compare it with the output from your rerun.</p>
+        <p>Check the original result against the ledger, then compare it with output you measured in an independent rerun.</p>
         {!wallet && <p className="notice">You can compare files now. <button className="text-button" type="button" onClick={connect}>Connect QoreX</button> to record an attestation.</p>}
         {ownRun && <p className="notice">The run author cannot attest.</p>}
         {eligibility.status === "loading" && <p className="caption" role="status">Checking attestation eligibility…</p>}
@@ -65,8 +68,8 @@ export function Attestation({ deployment, id, author, outcome, resultHash, walle
         {!authenticatedKind && <label className="field"><span>Comparison format</span><select value={format} onChange={(event) => {
           setFormat(event.target.value === "probabilities" ? "probabilities" : "counts"); setAgrees(null);
         }}><option value="counts">Measured counts</option><option value="probabilities">Probabilities</option></select></label>}
-        <FileInput label="Original result file" hint="The file that matches the submitted result" file={original} onChange={(value) => { setOriginal(value); setAgrees(null); }} />
-        <FileInput label="Replica result file" hint={kind === "counts" ? "Measured counts from your rerun" : "Decimal-string probabilities from your rerun"}
+        <FileInput label="Original result file" hint="The file that matches the submitted result, under 5 MB" file={original} onChange={(value) => { setOriginal(value); setAgrees(null); }} />
+        <FileInput label="Replica result file" hint={kind === "counts" ? "Measured counts under 5 MB" : "Decimal-string probabilities under 5 MB"}
           file={replica} onChange={(value) => { setReplica(value); setAgrees(null); }} />
         {comparison.status === "loading" && <p role="status">Comparing results…</p>}
         {comparison.status === "error" && <IssueView issue={comparison.issue} />}

@@ -34,7 +34,7 @@ describe("QoreX signer checks", () => {
   it("reuses the existing connection and finds the selected signer among the EVM accounts", async () => {
     const { wallet, native, request } = walletMock();
     await expect(checkWallet(wallet)).resolves.toBeUndefined();
-    expect(request.mock.calls.map(([{ method }]) => method)).toEqual(["eth_chainId", "eth_accounts"]);
+    expect(request.mock.calls.map(([{ method }]) => method)).toEqual(["eth_chainId", "eth_accounts", "eth_chainId"]);
     expect(native.enable).not.toHaveBeenCalled();
   });
 
@@ -56,6 +56,13 @@ describe("QoreX signer checks", () => {
     await expect(signWithQorex(wallet, "shotlog-test")).rejects.toThrow(/switch QoreX to testnet/i);
     expect(request.mock.calls.map(([{ method }]) => method)).toEqual(["eth_chainId"]);
     expect(native.getKey).not.toHaveBeenCalled();
+    expect(native.signArbitrary).not.toHaveBeenCalled();
+  });
+
+  it("refuses a signature if Diana is left while the account is being checked", async () => {
+    const { wallet, native, request } = walletMock();
+    request.mockResolvedValueOnce("0x2648").mockResolvedValueOnce([account]).mockResolvedValueOnce("0x1");
+    await expect(signWithQorex(wallet, "shotlog-test")).rejects.toThrow(/switch QoreX to testnet/i);
     expect(native.signArbitrary).not.toHaveBeenCalled();
   });
 

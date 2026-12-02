@@ -1,6 +1,6 @@
 # Threat model
 
-Diana threat model. The [release checklist](RELEASE_CHECKLIST.md) records the source review, remaining acceptance gates, and live evidence.
+Diana threat model. The [security review](SECURITY_REVIEW.md) records the findings and control evidence. The [release checklist](RELEASE_CHECKLIST.md) records the remaining acceptance gates.
 
 ## What ShotLog protects
 
@@ -20,7 +20,7 @@ Someone who holds an account's classical secp256k1 key, because it leaked or bec
 | Open or replace an EVM window | Refused | Opening a window is a Cosmos-lane message that needs the hybrid signature. |
 | Send an EVM transaction to ShotLog with no live window | Refused (code 26 or 27) | The EVM lane admits only senders with a registered key and a live window. |
 | Send an EVM transaction to ShotLog while a window is live | Requires a valid ShotLog signature for a ledger write | `commitPlan`, `submitRun` and `attest` verify an ML-DSA-87 signature over the current action with the registered key. |
-| Move value out of the account through the EVM | Bounded by the active window | A verified ShotLog-only window confines its permitted target and caps the available native value. The browser's enforcement on unavailable scope has an open review finding. |
+| Move value out of the account through the EVM | Bounded by the active window | A verified ShotLog-only window confines its permitted target and caps the available native value. The browser and CLI stop when they cannot verify scope or fee budget. |
 | Reuse a consumed or stale signature | Rejected | The signed message binds the account nonce, contract address and chain ID. An unconsumed signature remains sensitive while the signed state is current. |
 
 The EVM window is the weak point by design. While it is live, a classical-key holder can spend its slots. The scoped window and small value cap keep that to wasted fees. Close the window when not in use.
@@ -52,9 +52,9 @@ The EVM window is the weak point by design. While it is live, a classical-key ho
 
 ## Added by the v2 design
 
-- Selective reporting: an author runs five times and submits only the best. The hash chain does not stop this, because unsubmitted runs leave no trace. What it does give is a visible, signed sequence for the runs that were submitted, outcome status so failures can be recorded, and a plan commitment that fixes the circuit and settings before results exist. State this limit in the README. The nonrepudiation paper reaches the same conclusion for software-only systems.
+- Selective reporting remains possible because unsubmitted runs leave no trace. The author hash chain records the accepted sequence and outcome. An attached plan commitment predates the ledger submission. Execution time and completeness require separate evidence.
 - Stale head fork: an author signs two runs against the same head. The second fails because the nonce and head changed. Test it.
-- Plan games: an author commits many plans and cites the one that fits. Plans are public and time-ordered, so this is visible, not prevented.
+- Authors can commit multiple plans. The reader checks whether the referenced prior commitment matches the verified manifest. The Diana contract reserves each plan key globally. [Plan migration proposal](PLAN_COMMITMENTS.md).
 - Replay across deployments: the contract address and chain id are in the signed message.
 - Deterministic signatures only: tests and scripts must not use hedged signing.
 - Verdict honesty: an attester can sign agree without running anything. Attestations are claims by registered keys, not proofs. The agreement suggestion reduces honest mistakes, it does not stop dishonest ones.

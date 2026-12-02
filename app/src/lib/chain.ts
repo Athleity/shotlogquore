@@ -25,15 +25,21 @@ export function contract(deployment: Deployment) {
   return { address: deployment.address, abi: shotLogAbi } as const;
 }
 
-export async function keyStatus(account: Address, blockNumber?: bigint) {
+type ReadBlock = bigint | { blockHash: Hex; requireCanonical: true };
+
+function atBlock(block?: ReadBlock) {
+  return typeof block === "object" ? block : { blockNumber: block };
+}
+
+export async function keyStatus(account: Address, block?: ReadBlock) {
   const [registered, algorithm, pubkey, proven] = await client.readContract({
-    address: KEY_STATUS, abi: pqcAbi, functionName: "pqcKeyStatus", args: [account], blockNumber,
+    address: KEY_STATUS, abi: pqcAbi, functionName: "pqcKeyStatus", args: [account], ...atBlock(block),
   });
   return { registered, algorithm, pubkey, proven };
 }
 
-export function readRun(deployment: Deployment, id: bigint, blockNumber?: bigint) {
-  return client.readContract({ ...contract(deployment), functionName: "getRun", args: [id], blockNumber });
+export function readRun(deployment: Deployment, id: bigint, block?: ReadBlock) {
+  return client.readContract({ ...contract(deployment), functionName: "getRun", args: [id], ...atBlock(block) });
 }
 
 export function readPlan(deployment: Deployment, hash: Hex) {
@@ -98,12 +104,35 @@ export async function resolveRun(deployment: Deployment, locator: string) {
 export type HistoryCursor = { end: bigint; before?: bigint; snapshot: bigint };
 export type HistoryRow = { id: bigint; author: Address; outcome: number; block: bigint; agrees: number; disagrees: number };
 
+async function readHistoryRows(deployment: Deployment, ids: bigint[], snapshot: bigint): Promise<HistoryRow[]> {
+  return Promise.all(ids.map(async (id) => {
+    const { author, outcome, blockNumber, agrees, disagrees } = await readRun(deployment, id, snapshot);
+    return { id, author, outcome, block: blockNumber, agrees, disagrees };
+  }));
+}
+
+export async function recentRuns(deployment: Deployment, limit = 5, snapshot?: bigint, before?: bigint) {
+  const block = snapshot ?? await client.getBlockNumber({ cacheTime: 0 });
+  const latest = await client.readContract({ ...contract(deployment), functionName: "nextRunId", blockNumber: block });
+  const first = before === undefined ? latest : before - 1n;
+  const ids: bigint[] = [];
+  for (let id = first; id > 0n && ids.length < limit; id--) ids.push(id);
+  return { latest, snapshot: block, rows: await readHistoryRows(deployment, ids, block) };
+}
+
 function chunkStart(end: bigint, floor: bigint) {
   const start = end - LOG_SPAN + 1n;
   return start > floor ? start : floor;
 }
 
 export async function historyPage(deployment: Deployment, cursor?: HistoryCursor, author?: Address, signal?: AbortSignal) {
+  if (!author) {
+    const { snapshot, rows } = await recentRuns(deployment, PAGE_SIZE, cursor?.snapshot, cursor?.before);
+    const last = rows.at(-1);
+    const next = last && last.id > 1n ? { end: snapshot, before: last.id, snapshot } : null;
+    return { rows, next, start: last?.block ?? snapshot };
+  }
+  signal?.throwIfAborted();
   const snapshot = cursor?.snapshot ?? await client.getBlockNumber();
   const end = cursor?.end ?? snapshot;
   const start = chunkStart(end, deployment.block);
@@ -116,26 +145,8 @@ export async function historyPage(deployment: Deployment, cursor?: HistoryCursor
   const ordered = events.filter(({ args }) => cursor?.before === undefined || args.runId < cursor.before)
     .sort((a, b) => a.args.runId > b.args.runId ? -1 : 1);
   const page = ordered.slice(0, PAGE_SIZE);
-  const rows: HistoryRow[] = page.map(({ args, blockNumber }) => ({
-    id: args.runId, author: args.author, outcome: args.outcome, block: blockNumber, agrees: 0, disagrees: 0,
-  }));
-
-  if (rows.length) {
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    for (let from = rows[rows.length - 1].block; from <= snapshot; from += LOG_SPAN) {
-      signal?.throwIfAborted();
-      const to = from + LOG_SPAN - 1n;
-      const attestations = await client.getLogs({
-        address: deployment.address, event: attested, args: { runId: rows.map(({ id }) => id) },
-        fromBlock: from, toBlock: to < snapshot ? to : snapshot, strict: true,
-      });
-      for (const { args } of attestations) {
-        const row = byId.get(args.runId);
-        if (row && args.agrees) row.agrees++;
-        else if (row) row.disagrees++;
-      }
-    }
-  }
+  signal?.throwIfAborted();
+  const rows = await readHistoryRows(deployment, page.map(({ args }) => args.runId), snapshot);
 
   const last = rows[rows.length - 1];
   const next: HistoryCursor | null = ordered.length > PAGE_SIZE && last
@@ -173,7 +184,7 @@ export async function authorLink(deployment: Deployment, id: bigint, author: Add
   return { previous: link, verified: found && matches && head === actual };
 }
 
-export async function recentPlans(deployment: Deployment, author: Address, signal: AbortSignal) {
+export async function recentPlans(deployment: Deployment, author: Address | undefined, signal: AbortSignal) {
   const head = await client.getBlockNumber();
   const hashes: Hex[] = [];
   const recentFloor = head - 3n * LOG_SPAN;
@@ -182,10 +193,18 @@ export async function recentPlans(deployment: Deployment, author: Address, signa
     signal.throwIfAborted();
     const start = chunkStart(end, floor);
     const events = await client.getLogs({
-      address: deployment.address, event: planned, args: { author }, fromBlock: start, toBlock: end, strict: true,
+      address: deployment.address, event: planned, args: author ? { author } : undefined, fromBlock: start, toBlock: end, strict: true,
     });
     hashes.push(...events.reverse().map(({ args }) => args.planHash));
     end = start - 1n;
   }
   return hashes.slice(0, 8);
+}
+
+export async function attestationPage(deployment: Deployment, id: bigint, runBlock: bigint, through?: bigint) {
+  const end = through ?? await client.getBlockNumber({ cacheTime: 0 });
+  const start = chunkStart(end, runBlock);
+  const events = await client.getLogs({ address: deployment.address, event: attested, args: { runId: id },
+    fromBlock: start, toBlock: end, strict: true });
+  return { events: events.reverse(), next: start > runBlock ? start - 1n : null };
 }

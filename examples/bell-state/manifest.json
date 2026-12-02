@@ -1,0 +1,39 @@
+{
+  "backend": {
+    "kind": "simulator",
+    "name": "Local Bell state-vector",
+    "provider": "ShotLog"
+  },
+  "calibration": null,
+  "circuitHash": "0x639ff628dee1768766efeb7b6905dfe77bacf70642dc3ca387dd7d830636fad5",
+  "compilation": null,
+  "evidence": {
+    "backend": "application_captured",
+    "calibration": "unavailable",
+    "circuitHash": "derived",
+    "compilation": "unavailable",
+    "finishedAt": "unavailable",
+    "jobId": "unavailable",
+    "resultHash": "derived",
+    "resultKind": "application_captured",
+    "seed": "application_captured",
+    "shots": "application_captured",
+    "software": "application_captured",
+    "startedAt": "unavailable",
+    "version": "application_captured"
+  },
+  "finishedAt": null,
+  "jobId": null,
+  "resultHash": "0x15f56d3525d4d865b24cbdc3276157f77460d39d6359964fa87fc7aa11e6fb2d",
+  "resultKind": "counts",
+  "seed": 20261202,
+  "shots": 2048,
+  "software": {
+    "lockfileHash": null,
+    "pythonVersion": "3.12.10",
+    "sdk": "ShotLog Bell simulator",
+    "sdkVersion": "1.0.0"
+  },
+  "startedAt": null,
+  "version": "shotlog-manifest-1"
+}

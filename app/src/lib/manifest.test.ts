@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
-import { hashCircuit, hashResult } from "./hash";
+import { describe, expect, it, vi } from "vitest";
+import { hashCircuit, hashResult, hashText } from "./hash";
 import {
   emptyMetadata,
   inspectManifest,
@@ -43,6 +43,9 @@ function makeCounts(text = '{"0":50,"1":50}') {
 }
 
 describe("preparePlan", () => {
+  it("rejects a generated plan outside the plan verification byte limit", async () => {
+    await expect(preparePlan(makeMetadata({ provider: "x".repeat(1_000_000) }), makeCircuit())).rejects.toThrow(/plan JSON smaller than 1 MB/i);
+  });
   it("creates a deterministic plan for the same experiment", async () => {
     const first = await preparePlan(
       makeMetadata(),
@@ -138,6 +141,41 @@ describe("preparePlan", () => {
   });
 });
 
+it("rejects a generated manifest outside the manifest verification byte limit", async () => {
+  await expect(prepareRun(makeMetadata({ description: "x".repeat(1_000_000) }), makeCircuit(), makeCounts(), "counts", 0))
+    .rejects.toThrow(/manifest JSON smaller than 1 MB/i);
+});
+
+it("commits supplied public identity without changing the plan fingerprint", async () => {
+  const meta = makeMetadata({ backendKind: "classical" });
+  const { planHash } = await preparePlan(meta, makeCircuit());
+  const { json } = await prepareRun({ ...meta, title: "Count demonstration", description: "Classical test only" }, makeCircuit(), makeCounts(), "counts", 0);
+  const run = await prepareRun(meta, makeCircuit(), makeCounts(), "counts", 0);
+  expect(run.planHash).toBe(planHash);
+  expect(inspectManifest(json).manifest).toMatchObject({ title: "Count demonstration", description: "Classical test only", backend: { kind: "classical" } });
+  expect(inspectManifest(run.json).manifest).not.toHaveProperty("title");
+});
+
+it("preserves the exact historical JSON case while reading fingerprint values as bytes", async () => {
+  const { json } = await prepareRun(makeMetadata(), makeCircuit(), makeCounts(), "counts", 0);
+  const old = inspectManifest(json);
+  const uppercase = old.circuitHash.slice(2).toUpperCase();
+  const material = inspectManifest(json.replace(old.circuitHash, `0x${uppercase}`));
+  expect(material.json).toContain(uppercase);
+  expect(material.hash).not.toBe(old.hash);
+  expect(material.circuitHash).toBe(old.circuitHash);
+});
+
+it.each(["2026-02-30T12:00:00Z", "2026-12-02T12:00:00"])("rejects new submission timestamp %s", async (startedAt) => {
+  await expect(prepareRun(makeMetadata({ startedAt }), makeCircuit(), makeCounts(), "counts", 0)).rejects.toThrow(/ISO 8601/i);
+});
+
+it("compares execution timestamps across offsets", async () => {
+  const startedAt = "2026-12-02T16:00:00+05:30";
+  const finishedAt = "2026-12-02T10:25:00Z";
+  await expect(prepareRun(makeMetadata({ startedAt, finishedAt }), makeCircuit(), makeCounts(), "counts", 0)).rejects.toThrow(/finish time/i);
+});
+
 describe("prepareRun", () => {
   it("creates a complete counts manifest with derived fingerprints", async () => {
     const result = await prepareRun(
@@ -177,6 +215,32 @@ describe("prepareRun", () => {
     ).rejects.toMatchObject({
       field: "result",
     });
+  });
+
+  it("fingerprints decimal-string probabilities from a file with a generic media type", async () => {
+    const result = new File(['{"1":"0.5000", "0":"0.5"}'], "quantum-output", { type: "application/octet-stream" });
+    const prepared = await prepareRun(makeMetadata(), makeCircuit(), result, "probabilities", 0);
+
+    expect(prepared.resultHash).toBe(hashText('{"0":"0.5","1":"0.5"}'));
+    expect(inspectManifest(prepared.json).kind).toBe("probabilities");
+  });
+
+  it("fingerprints an aborted run's UTF-8 error log with its original line endings", async () => {
+    const log = "Timed out\r\nTry again\n";
+    const result = new File([log], "attempt.log");
+    const prepared = await prepareRun(makeMetadata(), makeCircuit(), result, "error-log", 2);
+
+    expect(prepared.resultHash).toBe(hashText(log));
+    expect(inspectManifest(prepared.json).kind).toBe("error-log");
+  });
+
+  it("rejects an oversized result before reading it during run preparation", async () => {
+    const mockResult = makeCounts();
+    vi.spyOn(mockResult, "size", "get").mockReturnValue(5_000_000);
+    const read = vi.spyOn(mockResult, "arrayBuffer");
+
+    await expect(prepareRun(makeMetadata(), makeCircuit(), mockResult, "counts", 0)).rejects.toMatchObject({ field: "result" });
+    expect(read).not.toHaveBeenCalled();
   });
 
   it("rejects error logs as completed experiment results", async () => {
@@ -242,6 +306,17 @@ describe("prepareRun", () => {
 });
 
 describe("inspectManifest", () => {
+  const mockManifest = JSON.stringify({
+    version: "shotlog-manifest-1",
+    circuitHash: `0x${"a".repeat(64)}`,
+    resultHash: `0x${"b".repeat(64)}`,
+    resultKind: "counts",
+  });
+
+  function withMetadata(metadata: string) {
+    return `${mockManifest.slice(0, -1)},"metadata":${metadata}}`;
+  }
+
   it("matches the circuit, counts and manifest fingerprints for Diana Run 1", async () => {
     const [manifest, circuit, counts] = await Promise.all([
       readFile(new URL("../../../shotlog-hadamard-manifest.json", import.meta.url), "utf8"),
@@ -251,6 +326,8 @@ describe("inspectManifest", () => {
     const published = inspectManifest(manifest);
 
     expect(published.hash).toBe("0x19735362633b6bcee7f88809137454ca09d3aef0d2b3b06a4c92112bf41a2c83");
+    expect(published.circuitHash).toBe("0xf63e393c33c4cd6ca99ba860797c9d61d46fc74b83e868c22282916bf8128fe2");
+    expect(published.resultHash).toBe("0x1e4dd5367cf92a598846daeb27f71c5a5146650e45c651c04e7150ecbd91af10");
     await expect(hashCircuit(new File([circuit], "shotlog-hadamard.qasm"))).resolves.toBe(published.circuitHash);
     expect(hashResult(counts, published.kind)).toBe(published.resultHash);
   });
@@ -293,6 +370,50 @@ describe("inspectManifest", () => {
     expect(() => inspectManifest("not-json")).toThrow(
       "valid JSON manifest"
     );
+  });
+
+  it("rejects duplicate decoded names inside nested manifest objects", () => {
+    const text = withMetadata(String.raw`[{"shots":1,"\u0073hots":2}]`);
+
+    expect(() => inspectManifest(text)).toThrow("duplicate object keys");
+  });
+
+  it("canonicalizes valid Unicode and allows the same name in separate objects", () => {
+    const escaped = withMetadata(String.raw`[{"name":"\uD83D\uDE00"},{"name":"\u00e9"}]`);
+    const literal = withMetadata('[{"name":"😀"},{"name":"é"}]');
+
+    expect(inspectManifest(escaped).json).toBe(inspectManifest(literal).json);
+  });
+
+  it.each([
+    ["escaped surrogate in a value", String.raw`"\uD800"`],
+    ["raw surrogate in a value", '"\uD800"'],
+    ["raw surrogate paired only after escape decoding", '"\uD83D\\uDE00"'],
+    ["escaped surrogate in an object name", String.raw`{"\uDC00":1}`],
+  ])("rejects malformed Unicode in a manifest: %s", (_, metadata) => {
+    expect(() => inspectManifest(withMetadata(metadata))).toThrow("valid Unicode");
+  });
+
+  it("rejects numeric precision loss before converting manifest numbers", () => {
+    expect(() => inspectManifest(withMetadata("1.00000000000000001"))).toThrow("safe integers");
+  });
+
+  it("rejects deeply nested manifests before canonicalizing them", () => {
+    const text = withMetadata(`${"[".repeat(32)}0${"]".repeat(32)}`);
+
+    expect(() => inspectManifest(text)).toThrow("nesting levels");
+  });
+
+  it("rejects manifests with too many JSON entries", () => {
+    const text = withMetadata(`[${"0,".repeat(200_000)}0]`);
+
+    expect(() => inspectManifest(text)).toThrow("too many JSON entries");
+  });
+
+  it("rejects pasted manifests over the UTF-8 byte limit", () => {
+    const text = withMetadata(`"${"é".repeat(500_000)}"`);
+
+    expect(() => inspectManifest(text)).toThrow("smaller than 1 MB");
   });
 
   it.each([

@@ -41,3 +41,23 @@ The two recorded signatures establish that the contract accepted the expected by
 | Separate replication account | A separate public address and its independent replication files are pending. |
 
 Follow the [release checklist](../RELEASE_CHECKLIST.md) for the approval sequence and remaining actions.
+
+## Unsigned submission preflight
+
+The 2 December 2026 refresh used public Diana reads only. The same author and recorded deployment were observed. The closed window still listed the ShotLog target. No approval was requested for the expired authorization. The independently checked historical signatures and receipt details are in the [run verification evidence](public-run-verification.md).
+
+| Field | Observed or proposed value |
+|---|---|
+| Network | `qorechain-diana`, EVM `9800` |
+| Public author | `0xf73b99307691b75776334a8c339198e3b1c115d0`, funded, registered ML-DSA-87 algorithm `1`, possession proven |
+| Contract | `0x810fcc10de0171ae0c4277c7233375a67258f389` at block `11111003` |
+| Function and effect | `submitRun`, one additional completed run using the published demonstration inputs |
+| Manifest fingerprint | `0x19735362633b6bcee7f88809137454ca09d3aef0d2b3b06a4c92112bf41a2c83` |
+| Result fingerprint | `0x1e4dd5367cf92a598846daeb27f71c5a5146650e45c651c04e7150ecbd91af10` |
+| Outcome and plan | Completed (`0`), zero plan fingerprint |
+| Nonces at the read | ShotLog `2`, pending EVM `8` |
+| Value and budget | 0 QOR native value. The prior window had 0 uqor and 0 slots remaining. The reviewed maximum fee requires a current scoped window and valid transaction estimate. |
+| Prior window | ShotLog target only, opened at `11134590`, expired at `11134690` |
+| Unsigned signing digest | `0x74d4c56efd4f6e6313935e10f414d1fa1d1810366dde138611f06f46c4771030`. The signing bytes matched the deployed view at the observed nonce. |
+
+Refresh the unsigned data and pending EVM nonce after a new window confirms. Reuse the existing Run 1 demonstration only as a wallet smoke test. The historical files describe a classical custom sampler. The reproduced Bell-state simulator is a separate project example. [Wallet approval checklist](../RELEASE_CHECKLIST.md#wallet-approval-and-receipt-checks), [Bell-state simulator](../../examples/bell-state/README.md).

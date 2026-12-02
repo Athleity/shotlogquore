@@ -24,7 +24,7 @@ ShotLog.sol on diana
 | App | React, Vite, TypeScript strict, viem |
 | QoreChain kits | @qorechain/sdk 0.14.0, @qorechain/evm 0.14.0, @qorechain/qorex-types 0.1.0, @qorechain/pqc 0.2.3 |
 | Tests | forge test, vitest |
-| Node | 20 or newer |
+| Node | 24.11.1 in the development and CI checks |
 
 Kits count as detected only when the package name is in a dependency file such as package.json, so keep the real ones there.
 
@@ -58,18 +58,21 @@ Both the app and the Solidity tests use these rules, with shared vectors in `tes
 version            "shotlog-manifest-1"
 circuitHash, resultHash
 resultKind         "counts" | "probabilities" | "error-log"
-backend            { provider, name, kind: "hardware" | "simulator" }
+backend            { provider, name, kind: "hardware" | "simulator" | "classical" | "other" }
 shots              integer
 seed               integer or null (optional: it does not change the outcome law)
 software           { sdk, sdkVersion, pythonVersion, lockfileHash or null }
 compilation        { optimizationLevel, layout, routing } or null
 calibration        { reference, association, observedAt } or null
 jobId, startedAt, finishedAt     strings or null
+title, description              optional public strings, omitted when empty
 evidence           map from field name to one of provider_supplied,
                    application_captured, derived, unavailable, not_applicable
 ```
 
 Why these fields: layout, routing, gate noise, readout error and angle bias change the outcome distribution while the sampler seed does not (arXiv 2610.09931). Compilation and calibration linkage are the weakest part of what providers expose (arXiv 2608.08272), so the manifest records where each value came from instead of pretending it is complete. `calibration.association` takes provider_linked, configuration_linked, timestamp_matched, nearest_available, current_at_retrieval or unavailable. Only the manifest hash goes on chain. The JSON is shared off chain with the files.
+
+Artifact JSON requires unique decoded names within each object and well-formed Unicode. Numbers must represent exact integers from -9,007,199,254,740,991 to 9,007,199,254,740,991. Exact legacy forms such as `1.0` and `1e0` serialize as `1`. Write zero without a minus sign and use decimal strings for probabilities. The parser accepts up to 32 nested arrays or objects and 200,000 keys and values combined. A dense counts file can reach the entry limit before reaching the byte limit. Accepted files retain their version 1 fingerprints.
 
 ## Replication agreement rule (used in the app, never on chain)
 

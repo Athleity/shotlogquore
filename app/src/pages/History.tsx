@@ -2,10 +2,10 @@ import { useCallback, useState, type FormEvent } from "react";
 import { toEvmAddress } from "@qorechain/evm/window";
 import { getAddress, isAddress, type Address } from "viem";
 import { RunLookup } from "../components/RunLookup";
-import { Fingerprint, IssueView, Link, useResource } from "../components/Ui";
+import { RunTable } from "../components/RunTable";
+import { IssueView, Link, useResource } from "../components/Ui";
 import { historyPage, type HistoryCursor } from "../lib/chain";
 import type { Deployment } from "../lib/config";
-import { outcomes } from "../lib/message";
 
 export function History({ deployment }: { deployment: Deployment | null }) {
   const [input, setInput] = useState("");
@@ -60,18 +60,8 @@ export function History({ deployment }: { deployment: Deployment | null }) {
           {page.status === "error" && <div className="panel-body"><IssueView issue={page.issue} />
             <button className="button secondary" type="button" onClick={() => setRefresh(refresh + 1)}>Try again</button></div>}
           {page.status === "ready" && <>
-            {page.value.rows.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Submitted runs table">
-              <table>
-                <thead><tr><th scope="col">Run</th><th scope="col">Author</th><th scope="col">Outcome</th><th scope="col">Block</th>
-                  <th scope="col">Agree</th><th scope="col">Disagree</th></tr></thead>
-                <tbody>{page.value.rows.map((row) => <tr key={row.id.toString()}>
-                  <th scope="row"><Link href={`/run/${row.id}`}>Run {row.id.toString()}</Link></th>
-                  <td><Fingerprint value={row.author} label={`author of run ${row.id}`} /></td>
-                  <td><span className={`status-tag${row.outcome === 0 ? " success-tag" : ""}`}>{outcomes[row.outcome]}</span></td>
-                  <td className="mono">{row.block.toString()}</td><td className="mono">{row.agrees}</td><td className="mono">{row.disagrees}</td>
-                </tr>)}</tbody>
-              </table>
-            </div> : <div className="panel-body"><p role="status">{page.value.next !== null ? "No runs in this block range." : author ? "No runs found for this author in this range." : trail.length === 1 ? "No runs yet." : "No runs in this block range."}</p></div>}
+            {page.value.rows.length ? <RunTable rows={page.value.rows} label="Submitted runs" /> :
+              <div className="panel-body"><p role="status">{page.value.next !== null ? "No runs in this block range." : author ? "No runs found for this author in this range." : trail.length === 1 ? "No runs yet." : "No runs in this block range."}</p></div>}
             {(trail.length > 1 || page.value.next !== null) && <div className="panel-body pager">
               <button className="button secondary" type="button" disabled={trail.length === 1} onClick={() => setTrail(trail.slice(0, -1))}>← Newer</button>
               <button className="button secondary" type="button" disabled={page.value.next === null} onClick={() => {

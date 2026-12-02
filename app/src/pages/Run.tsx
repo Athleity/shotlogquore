@@ -1,17 +1,18 @@
 import { useCallback, useState } from "react";
 import { toQorAddress } from "@qorechain/evm/window";
 import { zeroAddress, zeroHash } from "viem";
+import { PublicRunVerificationPanel } from "../components/PublicRunVerification";
 import { ExplorerLink, Fingerprint, IssueView, Link, useResource } from "../components/Ui";
 import type { ResultKind } from "../lib/canonical";
-import { authorLink, readPlan, readRun, resolveRun, validRunLocator } from "../lib/chain";
+import { attestationPage, authorLink, readPlan, readRun, resolveRun, validRunLocator } from "../lib/chain";
 import type { Deployment } from "../lib/config";
 import { outcomes } from "../lib/message";
 import type { Wallet } from "../lib/qorex";
 import { Attestation } from "./Attestation";
 import { RunFiles } from "./RunFiles";
 
-export function Run({ deployment, locator, wallet, connect }: {
-  deployment: Deployment | null; locator: string; wallet: Wallet | null; connect: () => void;
+export function Run({ deployment, locator, wallet, connect, verification = false }: {
+  deployment: Deployment | null; locator: string; wallet: Wallet | null; connect: () => void; verification?: boolean;
 }) {
   const [attempt, setAttempt] = useState(0);
   const valid = validRunLocator(locator);
@@ -20,20 +21,26 @@ export function Run({ deployment, locator, wallet, connect }: {
 
   return <main id="main-content" className="page page-wide">
     <div className="page-heading">
-      <Link className="back-link" href="/history">← Run history</Link>
-      <h1>{data.status === "ready" ? `Run ${data.value.id}` : "Run record"}</h1>
-      {data.status === "ready" && <p>Inspect the ledger entry, verify the shared files, or attest to a rerun.</p>}
+      <Link className="back-link" href={verification ? "/verify" : "/history"}>{verification ? "Find another record" : "Run history"}</Link>
+      <h1>{data.status === "ready" ? `${verification ? "Verify run" : "Run"} ${data.value.id}` : verification ? "Verify a record" : "Run record"}</h1>
+      {data.status === "ready" && <>
+        <p>{verification ? "Check public evidence and match any shared artifacts." : "Inspect the submitted experiment and its replication evidence."}</p>
+        <div className="actions page-actions"><Link className="button secondary" href={verification ? `/run/${data.value.id}` : `/verify/${data.value.id}`}>
+          {verification ? "Open run record" : "Verify this run"}</Link>
+          <Link className="button quiet" href={`/compare?left=${data.value.id}`}>Compare this run</Link></div>
+      </>}
     </div>
     {!valid && <IssueView issue={{ message: "Use a positive run ID or a full EVM transaction hash." }} />}
     {valid && !deployment && <p className="notice" role="status">Deployment on QoreChain diana is pending.</p>}
     {data.status === "loading" && <p className="notice" role="status">Looking up the run on diana…</p>}
     {data.status === "error" && <><IssueView issue={data.issue} /><button type="button" className="button secondary" onClick={() => setAttempt(attempt + 1)}>Try again</button></>}
-    {data.status === "ready" && deployment && <RunRecord key={data.value.id.toString()} data={data.value} deployment={deployment} wallet={wallet} connect={connect} />}
+    {data.status === "ready" && deployment && <RunRecord key={data.value.id.toString()} data={data.value} deployment={deployment}
+      wallet={wallet} connect={connect} verification={verification} />}
   </main>;
 }
 
-function RunRecord({ data, deployment, wallet, connect }: {
-  data: Awaited<ReturnType<typeof resolveRun>>; deployment: Deployment; wallet: Wallet | null; connect: () => void;
+function RunRecord({ data, deployment, wallet, connect, verification }: {
+  data: Awaited<ReturnType<typeof resolveRun>>; deployment: Deployment; wallet: Wallet | null; connect: () => void; verification: boolean;
 }) {
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [authenticatedKind, setAuthenticatedKind] = useState<ResultKind | null>(null);
@@ -48,9 +55,12 @@ function RunRecord({ data, deployment, wallet, connect }: {
   const authorHistory = useResource(loadLink);
   const date = new Date(Number(run.timestamp) * 1000);
   const timestamp = Number.isNaN(date.valueOf()) ? run.timestamp.toString() : date.toISOString().replace("T", " ").replace(".000Z", " UTC");
-  const planBlock = plan.status === "ready" && plan.value[0] !== zeroAddress ? plan.value[1] : null;
+  const files = <RunFiles run={run} plan={plan}
+    resultFile={resultFile} setResultFile={setResultFile} setAuthenticatedKind={setAuthenticatedKind} />;
+  const proof = <PublicRunVerificationPanel deployment={deployment} record={data} counts={{ agrees: run.agrees, disagrees: run.disagrees }} />;
 
   return <div className="form-stack">
+    {verification && <>{proof}{files}</>}
     <section className="panel" aria-labelledby="record-heading">
       <div className="panel-heading"><h2 id="record-heading">Ledger record</h2>
         <span className={`status-tag${run.outcome === 0 ? " success-tag" : ""}`}>{outcomes[run.outcome]}</span></div>
@@ -68,16 +78,22 @@ function RunRecord({ data, deployment, wallet, connect }: {
           <div><dt>Manifest fingerprint</dt><dd><Fingerprint value={run.manifestHash} label="manifest fingerprint" /></dd></div>
           <div><dt>Result fingerprint</dt><dd>{run.resultHash === zeroHash ? "No result attached" : <Fingerprint value={run.resultHash} label="result fingerprint" />}</dd></div>
           <div><dt>Signing key fingerprint</dt><dd><Fingerprint value={run.keyHash} label="key fingerprint" /></dd></div>
-          <div><dt>Plan commitment</dt><dd>
-            {run.planHash === zeroHash ? "None" : <>
-              <Fingerprint value={run.planHash} label="committed plan" />
-              {plan.status === "loading" && <span role="status">Looking up the plan…</span>}
-              {plan.status === "error" && <span>Plan lookup is unavailable.</span>}
-              {planBlock !== null && <span>Planned {(run.blockNumber - planBlock).toString()} blocks before the run.</span>}
-            </>}
-          </dd></div>
+          <div><dt>Plan commitment</dt><dd>{run.planHash === zeroHash ? "None" : <><Fingerprint value={run.planHash} label="committed plan" />
+            <Link href={`/plan/${run.planHash}`}>Inspect plan</Link></>}</dd></div>
           <div><dt>Transaction</dt><dd>{transactionHash ? <><Fingerprint value={transactionHash} label="run transaction hash" /><ExplorerLink hash={transactionHash} /></> : "The event hash is unavailable."}</dd></div>
         </dl>
+      </div>
+    </section>
+    {!verification && proof}
+    <section className="panel" aria-labelledby="provenance-title">
+      <div className="panel-heading"><h2 id="provenance-title">Provenance timeline</h2></div>
+      <div className="panel-body">
+        <ol className="provenance-list">
+          {plan.status === "ready" && plan.value[0] !== zeroAddress && <li><strong>Plan commitment recorded</strong>
+            <span>Block <code>{plan.value[1].toString()}</code>. File matching appears under Verify files.</span></li>}
+          <li><strong>Run submitted</strong><span>Block <code>{run.blockNumber.toString()}</code> at {timestamp}.</span></li>
+        </ol>
+        <AttestationHistory key={refresh} deployment={deployment} id={id} start={run.blockNumber} count={run.agrees + run.disagrees} />
       </div>
     </section>
     <section className="panel" aria-labelledby="chain-heading">
@@ -95,10 +111,34 @@ function RunRecord({ data, deployment, wallet, connect }: {
         <p className="caption">Runs never submitted leave no trace.</p>
       </div>
     </section>
-    <RunFiles manifestHash={run.manifestHash} resultHash={run.resultHash} outcome={run.outcome}
-      resultFile={resultFile} setResultFile={setResultFile} setAuthenticatedKind={setAuthenticatedKind} />
+    {!verification && files}
     <Attestation deployment={deployment} id={id} author={run.author} outcome={run.outcome} resultHash={run.resultHash}
       wallet={wallet} connect={connect} onConfirmed={() => setRefresh((value) => value + 1)}
       original={resultFile} setOriginal={setResultFile} authenticatedKind={authenticatedKind} />
+  </div>;
+}
+
+function AttestationHistory({ deployment, id, start, count }: { deployment: Deployment; id: bigint; start: bigint; count: number }) {
+  const [through, setThrough] = useState<bigint>();
+  const [retry, setRetry] = useState(0);
+  const load = useCallback(() => attestationPage(deployment, id, start, through), [deployment, id, start, through, retry]);
+  const page = useResource(count > 0 ? load : null);
+
+  if (!count) return <p className="caption">No attestations are recorded for this run.</p>;
+  if (page.status === "loading") return <p role="status">Reading attestation events…</p>;
+  if (page.status === "error") return <div><IssueView issue={page.issue} />
+    <button type="button" className="text-button" onClick={() => setRetry((value) => value + 1)}>Retry attestation history</button></div>;
+  if (page.status !== "ready") return null;
+  const { events, next } = page.value;
+  return <div className="form-stack">
+    {events.length ? <ol className="provenance-list attestation-events">{events.map((event) => <li key={`${event.transactionHash}:${event.logIndex}`}>
+      <strong>Attestation recorded at block {event.blockNumber.toString()}</strong>
+      <span>{event.args.agrees ? "Agreement" : "Disagreement"} from <Fingerprint value={event.args.attester} label="attester address" /></span>
+      <span>Replica fingerprint <Fingerprint value={event.args.replicaResultHash} label="replica result" /></span>
+      <ExplorerLink hash={event.transactionHash} />
+    </li>)}</ol> : <p className="caption">No attestations in this block range.</p>}
+    {(next !== null || through !== undefined) && <div className="actions">{next !== null &&
+      <button className="button secondary" type="button" onClick={() => setThrough(next)}>Older events</button>}
+      {through !== undefined && <button className="button quiet" type="button" onClick={() => setThrough(undefined)}>Latest events</button>}</div>}
   </div>;
 }
