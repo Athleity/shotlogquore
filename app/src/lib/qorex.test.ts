@@ -1,6 +1,6 @@
 import { toQorAddress } from "@qorechain/evm/window";
 import { describe, expect, it, vi } from "vitest";
-import { checkWallet, signWithQorex, type Wallet } from "./qorex";
+import { requestWalletAccess, signWithQorex, type Wallet } from "./qorex";
 
 const account = "0x1111111111111111111111111111111111111111";
 const other = "0x2222222222222222222222222222222222222222";
@@ -14,7 +14,7 @@ function walletMock({ accounts = [other, account], selected = account, chain = "
   const request = vi.fn<Wallet["evm"]["request"]>(async ({ method }) => {
     if (method === "eth_chainId") return chain;
     if (method === "eth_accounts" || method === "eth_requestAccounts") return accounts;
-    throw new Error(`Unexpected wallet request ${method}`);
+    throw new Error(\`Unexpected wallet request \${method}\`);
   });
   const native = {
     capabilities: ["signArbitrary"],
@@ -31,23 +31,24 @@ function walletMock({ accounts = [other, account], selected = account, chain = "
 }
 
 describe("QoreX signer checks", () => {
-  it("reuses the existing connection and finds the selected signer among the EVM accounts", async () => {
+  it("wakes an auto-locked wallet and reauthorizes the selected signer", async () => {
     const { wallet, native, request } = walletMock();
-    await expect(checkWallet(wallet)).resolves.toBeUndefined();
-    expect(request.mock.calls.map(([{ method }]) => method)).toEqual(["eth_chainId", "eth_accounts", "eth_chainId"]);
-    expect(native.enable).not.toHaveBeenCalled();
+    await expect(requestWalletAccess(wallet)).resolves.toMatchObject({ address: account, qorAddress: wallet.qorAddress });
+    expect(native.enable).toHaveBeenCalledWith("qorechain-diana");
+    expect(request.mock.calls.map(([{ method }]) => method)).toEqual(["eth_chainId", "eth_requestAccounts", "eth_chainId"]);
   });
 
-  it("requires an explicit reconnect when access was revoked", async () => {
-    const { wallet, native } = walletMock({ accounts: [] });
-    await expect(checkWallet(wallet)).rejects.toThrow(/connect QoreX again/i);
-    expect(native.enable).not.toHaveBeenCalled();
+  it("stops safely when the user has not unlocked or granted account access", async () => {
+    const { wallet, native, request } = walletMock({ accounts: [] });
+    await expect(requestWalletAccess(wallet)).rejects.toThrow(/unlock QoreX and reconnect/i);
+    expect(native.enable).toHaveBeenCalledTimes(1);
     expect(native.getKey).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it("refuses to sign after the selected signer changes", async () => {
+  it("refuses to continue after the selected signer changes", async () => {
     const { wallet, native } = walletMock({ accounts: [other], selected: other });
-    await expect(signWithQorex(wallet, "shotlog-test")).rejects.toThrow(/account changed/i);
+    await expect(requestWalletAccess(wallet)).rejects.toThrow(/account changed/i);
     expect(native.signArbitrary).not.toHaveBeenCalled();
   });
 
@@ -55,6 +56,7 @@ describe("QoreX signer checks", () => {
     const { wallet, native, request } = walletMock({ chain: "0x1" });
     await expect(signWithQorex(wallet, "shotlog-test")).rejects.toThrow(/switch QoreX to testnet/i);
     expect(request.mock.calls.map(([{ method }]) => method)).toEqual(["eth_chainId"]);
+    expect(native.enable).not.toHaveBeenCalled();
     expect(native.getKey).not.toHaveBeenCalled();
     expect(native.signArbitrary).not.toHaveBeenCalled();
   });
@@ -70,8 +72,8 @@ describe("QoreX signer checks", () => {
     const { wallet, native } = walletMock();
     const bytes = Buffer.alloc(4627, 0xab);
     native.signArbitrary.mockResolvedValue({ pq: { algorithmId: 1, signature: bytes.toString("base64") } });
-    await expect(signWithQorex(wallet, "shotlog-test")).resolves.toBe(`0x${"ab".repeat(4627)}`);
+    await expect(signWithQorex(wallet, "shotlog-test")).resolves.toBe(\`0x\${"ab".repeat(4627)}\`);
     expect(native.signArbitrary).toHaveBeenCalledWith("qorechain-diana", wallet.qorAddress, "shotlog-test");
-    expect(native.enable).not.toHaveBeenCalled();
+    expect(native.enable).toHaveBeenCalledTimes(1);
   });
 });
