@@ -151,15 +151,6 @@ export function Submit({ deployment, wallet, connect, plan = false }: Props) {
         <Transaction action={review.action} deployment={deployment} wallet={wallet} connect={connect} onBusyChange={setTransactionBusy} />
       </div>
     </section> : <form className="form-stack" noValidate onSubmit={(event) => void preview(event)}>
-      {!plan && <section className="panel" aria-labelledby="experiment-identity-title">
-        <div className="panel-heading"><h2 id="experiment-identity-title">Experiment identity</h2></div>
-        <fieldset className="panel-body" disabled={building}>
-          <label className="field"><span>Experiment title <small>Optional</small></span><input maxLength={160} value={meta.title}
-            onChange={(event) => change("title", event.target.value)} /></label>
-          <label className="field"><span>Public description <small>Optional</small></span><textarea maxLength={2000} rows={3} value={meta.description}
-            onChange={(event) => change("description", event.target.value)} /><small>Included in the manifest you share. Keep private observations in Private notes.</small></label>
-        </fieldset>
-      </section>}
       <section className="panel" aria-labelledby="files-heading">
         <div className="panel-heading"><h2 id="files-heading">{plan ? "Circuit" : "Experiment files"}</h2><span className="caption">Processed in this browser</span></div>
         <fieldset className="panel-body" disabled={building}>
@@ -187,6 +178,15 @@ export function Submit({ deployment, wallet, connect, plan = false }: Props) {
         <div className="panel-heading"><h2 id="settings-heading">Experiment settings</h2></div>
         <fieldset className="panel-body" disabled={building}><MetadataFields meta={meta} change={change} errorField={errorField} plan={plan} /></fieldset>
       </section>
+      {!plan && <section className="panel" aria-labelledby="experiment-identity-title">
+        <div className="panel-heading"><h2 id="experiment-identity-title">Experiment identity</h2></div>
+        <fieldset className="panel-body" disabled={building}>
+          <label className="field"><span>Experiment title <small>Optional</small></span><input maxLength={160} value={meta.title}
+            onChange={(event) => change("title", event.target.value)} /></label>
+          <label className="field"><span>Public description <small>Optional</small></span><textarea maxLength={2000} rows={3} value={meta.description}
+            onChange={(event) => change("description", event.target.value)} /><small>Included in the manifest you share. Keep private observations in Private notes.</small></label>
+        </fieldset>
+      </section>}
       {!plan && <section className="panel" aria-labelledby="plan-heading">
         <div className="panel-heading"><h2 id="plan-heading">Plan and notes</h2><span className="caption">Optional</span></div>
         <fieldset className="panel-body" disabled={building}>

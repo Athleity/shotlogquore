@@ -30,17 +30,13 @@ export function History({ deployment }: { deployment: Deployment | null }) {
     } catch { setInvalid(true); }
   }
 
-  return <main id="main-content" className="page">
+  return <main id="main-content" className="page history-page">
     <div className="page-heading">
       <Link href="/" className="back-link">← Home</Link>
       <h1>Run history</h1>
-      <p>Browse submitted experiments and their attestations on diana.</p>
+      <p>Browse submitted experiments and their attestations on Diana.</p>
     </div>
-    <div className="form-stack">
-      <section className="panel" aria-labelledby="lookup-heading">
-        <div className="panel-heading"><h2 id="lookup-heading">Find a run</h2></div>
-        <div className="panel-body"><RunLookup /></div>
-      </section>
+    <div className="history-layout">
       <section className="panel history-panel" aria-labelledby="history-heading">
         <div className="panel-heading"><h2 id="history-heading">Submitted runs</h2>
           {deployment && <button className="text-button" type="button" onClick={() => { setTrail([undefined]); setRefresh(refresh + 1); }}>Refresh</button>}
@@ -70,6 +66,10 @@ export function History({ deployment }: { deployment: Deployment | null }) {
             </div>}
           </>}
         </>}
+      </section>
+      <section className="panel history-lookup" aria-labelledby="lookup-heading">
+        <div className="panel-heading"><h2 id="lookup-heading">Find a run</h2></div>
+        <div className="panel-body"><RunLookup /></div>
       </section>
     </div>
   </main>;

@@ -110,7 +110,7 @@ export function RunFiles({ run, plan, resultFile, setResultFile, setAuthenticate
   }
 
   return <section className="panel" aria-labelledby="file-check-heading">
-    <div className="panel-heading"><h2 id="file-check-heading">Verify files</h2><span className="caption">Local file check</span></div>
+    <div className="panel-heading"><h2 id="file-check-heading" tabIndex={-1}>Verify files</h2><span className="caption">Local file check</span></div>
     <div className="panel-body form-stack">
       <div>
         <FileInput label="Manifest file" hint="Version 1 manifest JSON under 1 MB" file={manifest} onChange={(file) => {

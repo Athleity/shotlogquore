@@ -146,10 +146,9 @@ function Home({ wallet, connect, connecting }: { wallet: Wallet | null; connect:
   return <main id="main-content" className="page home-page">
     <div className="home-layout">
       <div className="hero">
-        <p className="hero-context">Quantum experiment ledger</p>
         <h1>ShotLog</h1>
-        <p className="hero-lead">Give quantum experiments a verifiable research record.</p>
-        <p className="hero-detail">Researchers sign experiment fingerprints with ML-DSA-87 on QoreChain. Reviewers can check the shared files and record a replication verdict.</p>
+        <p className="hero-lead">A public ledger for quantum experiments.</p>
+        <p className="hero-detail">Sign experiment fingerprints with ML-DSA-87, verify shared files, and record independent replications on Diana.</p>
         <div className="actions hero-actions"><Link className="button primary" href="/submit">Record a run</Link>
           <Link className="button secondary" href="/verify">Verify a record</Link></div>
         <div className="ledger-status">
@@ -158,8 +157,8 @@ function Home({ wallet, connect, connecting }: { wallet: Wallet | null; connect:
         </div>
       </div>
       <figure className="ledger-preview">
+        <figcaption><strong>Diana Run 1</strong><Link href="/run/1">Inspect the record</Link></figcaption>
         <Link href="/run/1" aria-label="Open recorded Diana Run 1"><img src="/shotlog-run-preview.png" width="1440" height="900" alt="ShotLog showing the author, block and fingerprints for Diana Run 1" /></Link>
-        <figcaption><span>Recorded experiment</span><Link href="/run/1">Inspect Diana Run 1</Link></figcaption>
       </figure>
     </div>
     <section className="panel home-lookup" aria-labelledby="lookup-heading">
@@ -177,11 +176,14 @@ function Home({ wallet, connect, connecting }: { wallet: Wallet | null; connect:
 
 function VerifyHome() {
   return <main id="main-content" className="page page-wide">
-    <div className="page-heading"><h1>Verify a record</h1><p>Check the Diana transaction and signature. Match the circuit, result and manifest files against the submitted fingerprints.</p></div>
-    <section className="panel" aria-labelledby="verification-lookup-title">
+    <div className="page-heading"><h1>Verify a record</h1><p>Check the Diana signature and match the shared files against the recorded fingerprints.</p></div>
+    <section className="panel verify-lookup" aria-labelledby="verification-lookup-title">
       <div className="panel-heading"><h2 id="verification-lookup-title">Find the evidence</h2></div>
-      <div className="panel-body form-stack"><RunLookup verification /><p className="caption">
-        <Link href="/verify/1">Open the evidence for Run 1</Link>. A wallet is optional for public verification.</p></div>
+      <div className="panel-body"><RunLookup verification /></div>
+      <div className="verify-example">
+        <p className="caption">A wallet is optional for public verification.</p>
+        <Link href="/verify/1">Open the evidence for Run 1</Link>
+      </div>
     </section>
   </main>;
 }

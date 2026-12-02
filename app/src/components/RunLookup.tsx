@@ -21,7 +21,7 @@ export function RunLookup({ verification = false }: { verification?: boolean }) 
     <div className="inline-form"><input id={input} className="mono" value={locator} autoComplete="off" spellCheck={false}
       aria-invalid={invalid || undefined} aria-describedby={invalid ? help : undefined}
       onChange={(event) => { setLocator(event.target.value); setInvalid(false); }} />
-    <button type="submit" className="button secondary">{verification ? "Check evidence" : "Look up"}</button></div>
+    <button type="submit" className={verification ? "button primary" : "button secondary"}>{verification ? "Check evidence" : "Look up"}</button></div>
     {invalid && <p id={help} className="input-error" role="alert">Enter a positive run ID or a full EVM transaction hash.</p>}
   </form>;
 }

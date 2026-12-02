@@ -1,3 +1,4 @@
+import "../workflow.css";
 import { useRef, useState } from "react";
 import { hexToString, type Address, type Hex } from "viem";
 import { client, confirmAction } from "../lib/chain";
@@ -182,11 +183,21 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
         setSent(null); setSignature(null); setPrepared(null); setSendReview(null); setIssue(null); setStage("ready");
       }}>Prepare a new attempt</button>}
     </div>}
-    {!sent && <div className="actions">
-      <button className={`button ${current ? "secondary" : "primary"}`} type="button" disabled={!unlocked} onClick={() => void prepare()}>{current ? "Refresh message" : "Prepare message"}</button>
-      <button className={`button ${current && !signature ? "primary" : "secondary"}`} type="button" disabled={!unlocked || !current} onClick={() => void sign()}>Sign in QoreX</button>
-      {signature && current && <button className={`button ${sendReview ? "secondary" : "primary"}`} type="button" disabled={!unlocked} onClick={() => void reviewTransaction()}>Review transaction</button>}
-      {sendReview && current && <button className="button primary" type="button" disabled={!unlocked || stage !== "ready"} onClick={() => void send()}>{label}</button>}
+    {!sent && <div className="approval-groups">
+      <section className="approval-group" aria-label="Message signature">
+        <h4>Message signature</h4>
+        <p className="caption">Sign the prepared message with your registered key.</p>
+        <div className="actions">
+          <button className={`button ${current ? "secondary" : "primary"}`} type="button" disabled={!unlocked} onClick={() => void prepare()}>{current ? "Refresh message" : "Prepare message"}</button>
+          <button className={`button ${current && !signature ? "primary" : "secondary"}`} type="button" disabled={!unlocked || !current} onClick={() => void sign()}>Sign in QoreX</button>
+        </div>
+      </section>
+      <section className="approval-group" aria-label="Diana transaction">
+        <h4>Diana transaction</h4>
+        <p className="caption">After signature verification, review the fee and approve a separate transaction to publish.</p>
+        {signature && current && <div className="actions"><button className={`button ${sendReview ? "secondary" : "primary"}`} type="button" disabled={!unlocked} onClick={() => void reviewTransaction()}>Review transaction</button></div>}
+        {sendReview && current && <div className="actions"><button className="button primary" type="button" disabled={!unlocked || stage !== "ready"} onClick={() => void send()}>{label}</button></div>}
+      </section>
     </div>}
     <details className="form-details"><summary>Operator CLI</summary>{actionDownload}</details>
   </section>;

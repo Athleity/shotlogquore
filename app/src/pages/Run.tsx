@@ -25,8 +25,10 @@ export function Run({ deployment, locator, wallet, connect, verification = false
       <h1>{data.status === "ready" ? `${verification ? "Verify run" : "Run"} ${data.value.id}` : verification ? "Verify a record" : "Run record"}</h1>
       {data.status === "ready" && <>
         <p>{verification ? "Check public evidence and match any shared artifacts." : "Inspect the submitted experiment and its replication evidence."}</p>
-        <div className="actions page-actions"><Link className="button secondary" href={verification ? `/run/${data.value.id}` : `/verify/${data.value.id}`}>
-          {verification ? "Open run record" : "Verify this run"}</Link>
+        <div className="actions page-actions">
+          {verification && <a className="button primary" href="#file-check-heading">Check my files</a>}
+          <Link className="button secondary" href={verification ? `/run/${data.value.id}` : `/verify/${data.value.id}`}>
+            {verification ? "Open run record" : "Verify this run"}</Link>
           <Link className="button quiet" href={`/compare?left=${data.value.id}`}>Compare this run</Link></div>
       </>}
     </div>

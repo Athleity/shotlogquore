@@ -4,17 +4,17 @@ The interface uses warm neutral surfaces, dark green text and an actual Diana re
 
 | Role | Light | Dark |
 |---|---|---|
-| Page surface | `#f5f4ee` | `#151e1a` |
-| Record surface | `#fffefb` | `#1d2a24` |
-| Text | `#182c25` | `#eef3ee` |
-| Secondary text | `#4b6057` | `#bdcebf` |
-| Primary control | `#214d3e` | `#addace` |
+| Page surface | `#f3f5ee` | `#101a17` |
+| Record surface | `#fffffb` | `#172520` |
+| Text | `#172820` | `#f1f5eb` |
+| Secondary text | `#4e6257` | `#adbdaf` |
+| Primary control | `#21543c` | `#cfeba8` |
 | Focus | `#096e5f` | `#9bd8cb` |
 
-Georgia is used for page headings, system sans for reading and controls, and a system monospace stack for hashes and numeric identifiers. The shared content width is 72 rem with a 56 rem reading width. Spacing changes between the one-column narrow layout and the desktop table and comparison layouts. Borders and surface differences identify fields and controls. Visibility and wording carry success, mismatch, unavailable and pending states.
+Georgia is used for page headings, system sans for reading and controls, and a system monospace stack for hashes and numeric identifiers. The shared content width is 74 rem with a 56 rem reading width. Borders and surface differences identify fields and controls. Visibility and wording carry success, mismatch, unavailable and pending states.
 
-- **Buttons and forms** use visible labels, native inputs, clear primary actions and inline recovery. The signer and sender each have a distinct review step. Details disclose the exact payload and evidence without hiding the current transaction state.
-- **Tables and identifiers** use aligned numeric columns and copy buttons with confirmation. Scrollable tables and diagrams use labelled regions and keep the document within the viewport.
+- **Buttons and forms** use visible labels, native inputs, clear primary actions and inline recovery. The record form starts with experiment files and settings. The signing message and transaction publish controls have distinct sections. Details disclose the exact payload and evidence without hiding the current transaction state.
+- **Tables and identifiers** use aligned numeric columns and copy buttons with confirmation. History rows stack with visible column labels on phones. Scrollable scientific tables and diagrams use labelled regions and keep the document within the viewport.
 - **Circuit diagrams** render only supported operations parsed from a supplied OpenQASM circuit. The adjacent table exposes the operations in source order. Histograms use measurements from the checked counts file and show observed probabilities and declared-shot status.
 - **Feedback and motion** use visible focus, text, and live status. The interfaces work with reduced motion and use no animated transaction progress.
 - **Icons and imagery** use the ShotLog mark and a real local rendering of Diana Run 1. The public homepage screenshot links to the live ledger record.
