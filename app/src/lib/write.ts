@@ -2,7 +2,7 @@ import { encodeFunctionData, hexToBytes, size, toHex, type Address, type Hex } f
 import { client, contract, keyStatus } from "./chain";
 import { EVM_CHAIN_ID, isHash, type Deployment } from "./config";
 import { expectedMessage, signingData, type Action } from "./message";
-import { checkWallet, type Wallet } from "./qorex";
+import { requestWalletAccess, type Wallet } from "./qorex";
 import { shotLogAbi } from "./shotlogAbi";
 
 export type Prepared = { data: string; message: Hex; pubkey: Hex; nonce: bigint };
@@ -91,7 +91,6 @@ export function matchesQorexReview(transaction: Awaited<ReturnType<typeof client
 }
 
 // Used by the local operator CLI after it opens a standing scoped window.
-// The browser path delegates nonce selection to QoreX's EIP-1193 provider.
 export async function readPendingNonce(account: Address) {
   const quantity = await client.request({ method: "eth_getTransactionCount", params: [account, "pending"] });
   if (typeof quantity !== "string" || !/^0x(?:0|[1-9a-f][0-9a-f]{0,13})$/i.test(quantity)) {
@@ -107,7 +106,7 @@ export class QorexSendUncertain extends Error {
 }
 
 export async function prepareQorexSend(deployment: Deployment, action: Action, wallet: Wallet, prepared: Prepared, signature: Hex): Promise<QorexSendReview> {
-  await checkWallet(wallet);
+  await requestWalletAccess(wallet);
   const data = await freshCalldata(deployment, action, wallet.address, prepared, signature);
   const fees = await estimateAction(deployment, wallet.address, data);
   return { from: wallet.address, to: deployment.address, data, fees };
@@ -115,7 +114,7 @@ export async function prepareQorexSend(deployment: Deployment, action: Action, w
 
 export async function sendWithQorex(deployment: Deployment, action: Action, wallet: Wallet, prepared: Prepared, signature: Hex, review: QorexSendReview) {
   const { fees } = review;
-  await checkWallet(wallet);
+  await requestWalletAccess(wallet);
   const data = await freshCalldata(deployment, action, wallet.address, prepared, signature);
   if (wallet.address !== review.from || deployment.address !== review.to || data !== review.data) {
     throw new Error("The transaction changed. Review it again before sending.");
@@ -127,7 +126,7 @@ export async function sendWithQorex(deployment: Deployment, action: Action, wall
     throw new Error("The gas estimate or fee cap changed. Review the transaction again before sending.");
   }
 
-  await checkWallet(wallet);
+  await requestWalletAccess(wallet);
   let hash: unknown;
   try {
     hash = await wallet.evm.request({ method: "eth_sendTransaction", params: [{
