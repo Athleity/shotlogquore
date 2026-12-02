@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { formatEther } from "viem";
 import { client, keyStatus } from "../lib/chain";
-import { FAUCET, FIRST_TRANSACTION, WALLET_GUIDE, WINDOW_GUIDE, type Deployment } from "../lib/config";
+import { FAUCET, FIRST_TRANSACTION, WALLET_GUIDE, type Deployment } from "../lib/config";
 import { canSign, type Wallet } from "../lib/qorex";
 import { isScopedTo, readWindow } from "../lib/rest";
 import { External, Fingerprint, useResource } from "./Ui";
@@ -62,7 +62,9 @@ export function Readiness({ wallet, deployment, connect, connecting }: {
         </dl>}
         {key && (!key.registered || !key.proven || key.algorithm !== 1) && <p><External href={FIRST_TRANSACTION}>Register and prove your ML-DSA-87 key</External>.</p>}
         {balance === 0n && <p><External href={FAUCET}>Request diana funds</External> once every 24 hours.</p>}
-        {data && !scoped && <p>{!window ? "Check window status in QoreX or the CLI." : "Set a window that allows only the deployed ShotLog address."} <External href={WINDOW_GUIDE}>Window setup</External>.</p>}
+        {data && !window && <p className="caption">The existing window status could not be read. QoreX will show any transaction-specific authorisation required before an EVM send.</p>}
+        {data && window && !window.live && <p className="caption">No EVM window is open now. QoreX can request a temporary, transaction-specific window when you approve a ShotLog transaction. Do not enable Any Contract manually.</p>}
+        {data && window?.live && !scoped && <p className="caption">The existing window does not cover only ShotLog. QoreX may ask to replace it with a transaction-specific window. Review the full scope in QoreX and decline any unexpected contract.</p>}
         <button type="button" className="text-button" disabled={result.status === "loading"} onClick={() => setRefresh(refresh + 1)}>Refresh readiness</button>
       </>}
       <WalletHelp />
