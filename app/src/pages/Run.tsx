@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { toQorAddress } from "@qorechain/evm/window";
 import { zeroAddress, zeroHash } from "viem";
+import runOneCounts from "../../../shotlog-hadamard-counts.json?raw";
 import { PublicRunVerificationPanel } from "../components/PublicRunVerification";
 import { ExplorerLink, Fingerprint, IssueView, Link, useResource } from "../components/Ui";
 import type { ResultKind } from "../lib/canonical";
@@ -44,10 +45,13 @@ export function Run({ deployment, locator, wallet, connect, verification = false
 function RunRecord({ data, deployment, wallet, connect, verification }: {
   data: Awaited<ReturnType<typeof resolveRun>>; deployment: Deployment; wallet: Wallet | null; connect: () => void; verification: boolean;
 }) {
-  const [resultFile, setResultFile] = useState<File | null>(null);
+  const { id, transactionHash } = data;
+  const publishedRunOne = !verification && id === 1n &&
+    data.run.manifestHash === "0x19735362633b6bcee7f88809137454ca09d3aef0d2b3b06a4c92112bf41a2c83";
+  const [resultFile, setResultFile] = useState<File | null>(() =>
+    publishedRunOne ? new File([runOneCounts], "shotlog-hadamard-counts.json") : null);
   const [authenticatedKind, setAuthenticatedKind] = useState<ResultKind | null>(null);
   const [refresh, setRefresh] = useState(0);
-  const { id, transactionHash } = data;
   const loadFresh = useCallback(() => readRun(deployment, id), [deployment, id, refresh]);
   const fresh = useResource(refresh > 0 ? loadFresh : null);
   const run = fresh.status === "ready" ? fresh.value : data.run;
@@ -58,7 +62,7 @@ function RunRecord({ data, deployment, wallet, connect, verification }: {
   const date = new Date(Number(run.timestamp) * 1000);
   const timestamp = Number.isNaN(date.valueOf()) ? run.timestamp.toString() : date.toISOString().replace("T", " ").replace(".000Z", " UTC");
   const files = <RunFiles run={run} plan={plan}
-    resultFile={resultFile} setResultFile={setResultFile} setAuthenticatedKind={setAuthenticatedKind} />;
+    resultFile={resultFile} setResultFile={setResultFile} setAuthenticatedKind={setAuthenticatedKind} publishedRunOne={publishedRunOne} />;
   const proof = <PublicRunVerificationPanel deployment={deployment} record={data} counts={{ agrees: run.agrees, disagrees: run.disagrees }} />;
 
   return <div className="form-stack">

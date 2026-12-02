@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 import { zeroHash, type Hex } from "viem";
+import runOneManifest from "../../../shotlog-hadamard-manifest.json?raw";
+import runOneCircuit from "../../../shotlog-hadamard.qasm?raw";
 import { ScientificEvidence } from "../components/ScientificEvidence";
 import { FileInput, Fingerprint, IssueView, useResource, type Resource } from "../components/Ui";
 import { canonicalCircuit, checkArtifactText, readText, type ResultKind } from "../lib/canonical";
@@ -59,13 +61,16 @@ function PlanCheck({ run, plan, manifest }: {
   </div>;
 }
 
-export function RunFiles({ run, plan, resultFile, setResultFile, setAuthenticatedKind }: {
+export function RunFiles({ run, plan, resultFile, setResultFile, setAuthenticatedKind, publishedRunOne }: {
   run: PlanRun & { resultHash: Hex; outcome: number }; plan: Resource<PlanCommitment>; resultFile: File | null;
   setResultFile: (file: File | null) => void; setAuthenticatedKind: (kind: ResultKind | null) => void;
+  publishedRunOne: boolean;
 }) {
   const { manifestHash, resultHash, outcome } = run;
-  const [circuit, setCircuit] = useState<File | null>(null);
-  const [manifest, setManifest] = useState<File | null>(null);
+  const [circuit, setCircuit] = useState<File | null>(() =>
+    publishedRunOne ? new File([runOneCircuit], "shotlog-hadamard.qasm") : null);
+  const [manifest, setManifest] = useState<File | null>(() =>
+    publishedRunOne ? new File([runOneManifest], "shotlog-hadamard-manifest.json") : null);
   const [pasted, setPasted] = useState("");
   const [manifestText, setManifestText] = useState("");
   const [pasteIssue, setPasteIssue] = useState<Issue | null>(null);
@@ -112,6 +117,7 @@ export function RunFiles({ run, plan, resultFile, setResultFile, setAuthenticate
   return <section className="panel" aria-labelledby="file-check-heading">
     <div className="panel-heading"><h2 id="file-check-heading" tabIndex={-1}>Verify files</h2><span className="caption">Local file check</span></div>
     <div className="panel-body form-stack">
+      {publishedRunOne && <p className="caption">The published Run 1 files document a classical sampling demo. A Node.js 50/50 sampler generated the 1,000 samples. The manifest was reconstructed from the published files and metadata.</p>}
       <div>
         <FileInput label="Manifest file" hint="Version 1 manifest JSON under 1 MB" file={manifest} onChange={(file) => {
           setAuthenticatedKind(null); setManifest(file); setManifestText(""); setPasteIssue(null);

@@ -158,10 +158,14 @@ function Home({ wallet, connect, connecting }: { wallet: Wallet | null; connect:
       </div>
       <figure className="ledger-preview">
         <figcaption>
-          <span className="caption">Photo by <External href="https://commons.wikimedia.org/wiki/File:IBM_Q_system_(Fraunhofer_2).jpg">IBM Research</External> · <External href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</External> · resized and cropped</span>
+          <span className="caption">Illustrative photo by <External href="https://commons.wikimedia.org/wiki/File:IBM_Q_system_(Fraunhofer_2).jpg">IBM Research</External> · <External href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</External> · resized and cropped</span>
           <Link href="/run/1">Inspect Diana Run 1</Link>
         </figcaption>
-        <img src="/ibm-quantum-system-one.webp" width="1920" height="1332" fetchPriority="high" alt="IBM Quantum System One inside its illuminated glass enclosure" />
+        <Link className="ledger-preview-link" href="/run/1" aria-label="Explore Diana Run 1">
+          <img src="/ibm-quantum-system-one.webp" width="1920" height="1332" fetchPriority="high" alt="IBM Quantum System One inside its illuminated glass enclosure" />
+          <span className="ledger-preview-overlay" aria-hidden="true">Explore Diana Run 1 <span>→</span></span>
+        </Link>
+        <p className="caption">Explore a verified experiment record on QoreChain Diana.</p>
       </figure>
     </div>
     <section className="panel home-lookup" aria-labelledby="lookup-heading">

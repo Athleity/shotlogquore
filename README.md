@@ -50,9 +50,9 @@ Before a diana deployment is recorded, users can still make and download a plan 
 
 The file set for [Diana Run 1](https://shotlogquore.vercel.app/run/1) includes the
 [circuit](shotlog-hadamard.qasm), [counts](shotlog-hadamard-counts.json), and
-[manifest](shotlog-hadamard-manifest.json). In **Verify files**, choose the
-manifest first to check its committed fingerprint, then choose the circuit and
-counts files to verify both fingerprints.
+[manifest](shotlog-hadamard-manifest.json). The Run 1 record preloads the
+published files in **Verify files** and checks their fingerprints. To check
+your own copies, select the manifest first, then the circuit and counts.
 
 The QASM file describes a one-qubit Hadamard circuit, but it was
 not executed by a quantum simulator or quantum hardware.

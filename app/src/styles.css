@@ -129,9 +129,24 @@ pre {
 .home-lookup h2 { margin-bottom: .35rem; }
 .home-lookup p, .home-notes p { color: var(--muted); }
 .ledger-preview { margin: 0; min-width: 0; padding: .7rem; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--panel); box-shadow: var(--shadow); }
-.ledger-preview img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.ledger-preview-link { position: relative; display: block; overflow: hidden; border: 1px solid var(--line); border-radius: var(--control-radius); }
+.ledger-preview-link img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
+.ledger-preview-overlay { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: .5rem; padding: .85rem 1rem; color: #fff; background: linear-gradient(to top, rgb(0 0 0 / .83), transparent 55%); font-size: .94rem; font-weight: 700; opacity: 0; pointer-events: none; }
+.ledger-preview-link:is(:hover, :focus-visible) .ledger-preview-overlay { opacity: 1; }
 .ledger-preview figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .35rem 1rem; padding: .2rem .4rem .7rem; font-size: .9rem; }
 .ledger-preview figcaption a { min-height: 2rem; display: inline-flex; align-items: center; }
+.ledger-preview > .caption { margin: .6rem .4rem .1rem; }
+
+@media (hover: none), (pointer: coarse) {
+  .ledger-preview-overlay { opacity: 1; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ledger-preview-link img { transition: transform .24s ease-out; }
+  .ledger-preview-overlay { transition: opacity .2s ease-out; }
+  .ledger-preview-link:hover img { transform: scale(1.025); }
+}
+
 .home-support { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 2rem; margin-top: 1.7rem; }
 .home-notes { display: grid; gap: .5rem; }
 .home-notes > div { border-top: 1px solid var(--line); padding: 1.15rem 0; }
