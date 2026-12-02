@@ -90,6 +90,18 @@ export function matchesQorexReview(transaction: Awaited<ReturnType<typeof client
     transaction.maxFeePerGas === review.fees.maxFeePerGas && transaction.maxPriorityFeePerGas === review.fees.maxPriorityFeePerGas;
 }
 
+// Used by the local operator CLI after it opens a standing scoped window.
+// The browser path delegates nonce selection to QoreX's EIP-1193 provider.
+export async function readPendingNonce(account: Address) {
+  const quantity = await client.request({ method: "eth_getTransactionCount", params: [account, "pending"] });
+  if (typeof quantity !== "string" || !/^0x(?:0|[1-9a-f][0-9a-f]{0,13})$/i.test(quantity)) {
+    throw new Error("Diana returned an invalid EVM nonce.");
+  }
+  const nonce = Number(BigInt(quantity));
+  if (!Number.isSafeInteger(nonce)) throw new Error("Diana returned an invalid EVM nonce.");
+  return nonce;
+}
+
 export class QorexSendUncertain extends Error {
   constructor() { super("QoreX did not confirm whether it sent the transaction. Check QoreX activity before preparing another attempt."); }
 }
