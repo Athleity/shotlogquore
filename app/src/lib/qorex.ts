@@ -43,7 +43,7 @@ export async function connectQorex(request = true): Promise<Wallet> {
 }
 
 export async function checkWallet(wallet: Wallet) {
-  const current = await walletAccount(wallet.evm, wallet.native, false);
+  const current = await walletAccount(wallet.evm, wallet.native, true);
   if (current.address !== wallet.address || current.qorAddress !== wallet.qorAddress) {
     throw new Error("The QoreX account changed. Reconnect and prepare a new signature.");
   }

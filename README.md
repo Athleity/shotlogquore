@@ -41,3 +41,19 @@ Before a diana deployment is recorded, users can still make and download a plan 
 - The React and Vite entry point and TypeScript configuration were adapted from the `fullstack-web` template in `create-qorechain-dapp@0.14.0`. [QoreChain scaffolder](https://docs.qorechain.io/developer-tools/scaffolders-and-cli/).
 - ShotLog uses `@qorechain/evm` for address conversion, `@qorechain/pqc` for local ML-DSA-87 verification, `@qorechain/qorex-types` for wallet discovery and capabilities, and `@qorechain/sdk` for operator window reads. [QoreChain kits](https://build.qorechain.io/kits).
 - viem provides typed ABI encoding and EVM calls. React, Vite and TypeScript build the static app. tsx runs the TypeScript operator commands.
+
+## Sample demo files
+
+The root-level `shotlog-hadamard.qasm` and
+`shotlog-hadamard-counts.json` files are demonstration data.
+
+The QASM file describes a one-qubit Hadamard circuit, but it was
+not executed by a quantum simulator or quantum hardware.
+
+The counts file contains 1,000 samples (497 zeros and 503 ones)
+generated using a custom Node.js random 50/50 sampling script.
+These counts are not experimental or quantum-simulation results.
+
+The corresponding Run 1 record on QoreChain Diana is a testnet
+demonstration. Its fingerprints verify file integrity, not the
+scientific validity of the experiment.
