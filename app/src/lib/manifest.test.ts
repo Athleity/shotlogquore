@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
+import { hashCircuit, hashResult } from "./hash";
 import {
   emptyMetadata,
   inspectManifest,
@@ -240,6 +242,19 @@ describe("prepareRun", () => {
 });
 
 describe("inspectManifest", () => {
+  it("matches the circuit, counts and manifest fingerprints for Diana Run 1", async () => {
+    const [manifest, circuit, counts] = await Promise.all([
+      readFile(new URL("../../../shotlog-hadamard-manifest.json", import.meta.url), "utf8"),
+      readFile(new URL("../../../shotlog-hadamard.qasm", import.meta.url), "utf8"),
+      readFile(new URL("../../../shotlog-hadamard-counts.json", import.meta.url), "utf8"),
+    ]);
+    const published = inspectManifest(manifest);
+
+    expect(published.hash).toBe("0x19735362633b6bcee7f88809137454ca09d3aef0d2b3b06a4c92112bf41a2c83");
+    await expect(hashCircuit(new File([circuit], "shotlog-hadamard.qasm"))).resolves.toBe(published.circuitHash);
+    expect(hashResult(counts, published.kind)).toBe(published.resultHash);
+  });
+
   it("reconstructs the fingerprint of a prepared manifest", async () => {
     const prepared = await prepareRun(
       makeMetadata(),

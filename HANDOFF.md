@@ -1,6 +1,6 @@
 # ShotLog review handoff
 
-The coding deliverable includes the Solidity contract, the React app, and diana build and operator scripts. This pass runs compiler and production build checks. Contract tests, wallet approval and testnet deployment are for the reviewer. Follow [TEST_PLAN.md](docs/TEST_PLAN.md) for acceptance criteria and save observed receipts in [docs/evidence](docs/evidence/README.md).
+The Diana release points to the existing contract in `deployments/testnet.json`. Follow [TEST_PLAN.md](docs/TEST_PLAN.md) for acceptance criteria and [on-chain evidence](docs/evidence/README.md) for the verified receipt and runs.
 
 ## Focus areas for review
 
@@ -11,23 +11,38 @@ The coding deliverable includes the Solidity contract, the React app, and diana 
 | Testnet wallet behavior and documented remaining questions | [QoreX integration](app/src/lib/qorex.ts), [API_CONTRACTS.md](docs/API_CONTRACTS.md), [T-00 spike](docs/reference/spike-log.md) |
 | Run creation, lookup, verification and attestation | [app/src/pages](app/src/pages), [APP_SPEC.md](docs/APP_SPEC.md) |
 
-## Deploy and configure
+## Verify the release
 
-1. Use the diana public endpoints in `.env.example`. The deployer needs a funded coin-60 account, a registered ML-DSA-87 key with proof of possession, and a local `DEPLOYER_KEY`. Keep account secrets in the operator's ignored `.env`.
-2. Open a fresh unscoped EVM window from the native CLI for deployment or redeployment. Size the window for the deployment gas limit times its maximum fee per gas and wait for the opening transaction to confirm. Opening it advances the EVM nonce. [Window reference](https://docs.qorechain.io/developer-guide/evm-window-reference/).
-3. Run the following commands at the project root. Foundry obtains the current EVM nonce from diana after the window opens. The script uses the Cosmos ID `qorechain-diana` for the constructor and requires EVM chain ID `9800`.
+Run the build and tests from the project root. The app bundle uses the checked-in deployment record.
 
-   ```sh
-   forge build
-   forge script scripts/Deploy.s.sol:Deploy --rpc-url https://evm-testnet.qore.host --broadcast
-   npm --prefix app ci
-   npm --prefix app run sync:abi
-   npm --prefix app run record:deployment -- <deployment-transaction-hash>
-   npm --prefix app run build
+```sh
+forge build
+forge test
+forge test --root spike
+npm --prefix app ci
+npm --prefix app test
+npm --prefix app run build
+```
+
+## Deploy a new contract when required
+
+1. Choose an encrypted Foundry keystore for the Diana deployer. The account needs at least 1 QOR and a registered ML-DSA-87 key with proof of possession. Set `SHOTLOG_EXPECTED_DEPLOYER` to that account's public `0x` address. Use the same address for `--sender`.
+2. Simulate from the project root to obtain the deployment gas estimate. The script requires EVM chain ID `9800` and uses `qorechain-diana` for the constructor.
+
+   ```powershell
+   $env:SHOTLOG_EXPECTED_DEPLOYER = '<public Diana deployer address>'
+   $shotlogDeployArgs = @('script', 'scripts/Deploy.s.sol:Deploy', '--rpc-url', 'https://evm-testnet.qore.host', '--account', '<Foundry keystore name>', '--sender', $env:SHOTLOG_EXPECTED_DEPLOYER)
+   forge @shotlogDeployArgs
    ```
 
-4. The recorder verifies the successful creation receipt, exact runtime bytecode and constructor chain ID before writing `deployments/testnet.json`. On redeployment, pass `--replace` to the recorder and rebuild the static app.
-5. For each writer, use a live window whose only target is the new ShotLog address. Budget one slot and the rounded-up native value plus `gasLimit × feeCap` for every admitted transaction, including any that revert. Set the EVM nonce after the window is confirmed. The ShotLog message nonce comes from the contract.
+3. Open a fresh unscoped EVM window for contract creation. Budget the gas limit times the fee cap and wait for the opening transaction to confirm. Opening the window advances the EVM nonce. Run Foundry again after confirmation so it obtains the current nonce before signing. [Window reference](https://docs.qorechain.io/developer-guide/evm-window-reference/).
+
+   ```powershell
+   forge @shotlogDeployArgs --broadcast
+   ```
+
+4. Record the new receipt using `npm --prefix app run record:deployment -- <deployment-transaction-hash> --replace`. The recorder checks the creation receipt, exact runtime bytecode and constructor chain ID. Use `npm --prefix app run sync:abi` and `npm --prefix app run build` to rebuild the app with the recorded deployment.
+5. For every writer, use a live window whose only target is the new ShotLog address. Budget one slot and the rounded-up native value plus `gasLimit × feeCap` for every admitted transaction, including any that revert. The EVM nonce comes from the account after the window is confirmed. The ShotLog message nonce comes from the contract.
 
 ## Operator commands
 
@@ -46,6 +61,6 @@ Paths are relative to the repository root. Download an action file from the app 
 
 - **QoreX signing and sending.** Record the installed version. Compare the wallet signature with the deployed `expected*Message` view and the registered key. Confirm the wallet's approval keeps the window scoped to ShotLog and uses the current EVM nonce. Leave D-11 open until a real UI send provides evidence.
 - **Browser reads.** Verify REST CORS on the hosted origin. T-00 saw no allow-origin header on the window route and usable EVM RPC CORS. In that case the window row reports unavailable and the CLI can read it. Verify the bounded log query ranges and history pagination on diana. [T-00 observations](docs/reference/spike-log.md#diana-reads).
-- **Core flows.** Commit a plan and submit a later run referring to it. Record completed, failed and aborted runs. Look up the completed run by ID and transaction hash. Confirm the file checks, statistics and counts using two different replicator accounts. Check contract invariants and rejection cases from the test plan.
+- **Independent replication.** The wallet unit tests cover account selection, revoked access and the wrong network. The Solidity suite uses mock precompiles. Demonstrate a real rerun and attestation with a different eligible account. Follow the remaining integration and audit checks in [TEST_PLAN.md](docs/TEST_PLAN.md).
 
-Add the new contract and frontend test coverage described in [TEST_PLAN.md](docs/TEST_PLAN.md). The workspace contains the scaffold smoke test and the T-00 probe tests. Audit reports, public hosting and fest submission artifacts follow after review. The submission deadline is 3 December 2026 at 05:29 IST.
+Independent security review and production readiness remain separate milestones. The fest submission deadline is 3 December 2026 at 05:29 IST.

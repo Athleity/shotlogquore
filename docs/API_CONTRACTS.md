@@ -100,14 +100,7 @@ const sig = await q.signArbitrary("qorechain-diana", bech32Address, data);
 
 - The project pins Solidity 0.8.24 in `foundry.toml`. Use the diana EVM endpoint with `--rpc-url`.
 - Sign replay-protected EVM transactions for chain ID `9800`. The documented refusal for an unprotected transaction is `only replay-protected (EIP-155) Ethereum transactions are accepted`. Record the actual diana response in the spike before treating its exact wording as observed. The ShotLog constructor separately takes the Cosmos chain ID string `"qorechain-diana"`. [Deployment guide](https://docs.qorechain.io/getting-started/deploy-in-5-minutes/).
-- Keep keys out of committed files. Use `--private-key $KEY` from the environment, never a literal.
-
-```bash
-forge build
-forge create --rpc-url $EVM_RPC --private-key $DEPLOYER_KEY contracts/ShotLog.sol:ShotLog --constructor-args "qorechain-diana"
-```
-
-Adjust the path to the real layout. The command pattern comes from the docs.
+- `scripts/Deploy.s.sol` checks the public `SHOTLOG_EXPECTED_DEPLOYER` address against the Foundry sender. Select the encrypted keystore with `--account` and supply the matching address with `--sender`. Use the deployment procedure in [HANDOFF.md](../HANDOFF.md).
 
 ## Kits we use
 

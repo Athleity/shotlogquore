@@ -3,7 +3,7 @@ import { discoverQorexEip1193, getQorexNative, hasCapability, type Eip1193Provid
 import { getAddress, isAddress, toHex, type Address } from "viem";
 import { COSMOS_CHAIN_ID, EVM_CHAIN_ID } from "./config";
 
-type Native = Omit<QorexNativeProvider, "signArbitrary"> & {
+type Native = Pick<QorexNativeProvider, "capabilities" | "enable" | "getKey" | "listAccounts"> & {
   signArbitrary?: (chainId: string, signer: string, data: string) => Promise<unknown>;
 };
 
@@ -22,6 +22,7 @@ async function walletAccount(evm: Eip1193ProviderLike, native: Native, request: 
   const accountsValue = await evm.request({ method: request ? "eth_requestAccounts" : "eth_accounts" });
   const accounts = Array.isArray(accountsValue) ? accountsValue.filter((value): value is Address =>
     typeof value === "string" && isAddress(value, { strict: false })).map((value) => getAddress(value)) : [];
+  if (!accounts.length) throw new Error("QoreX account access is unavailable. Unlock the wallet or disconnect and connect QoreX again.");
   const { bech32Address: qorAddress } = await native.getKey(COSMOS_CHAIN_ID);
   if (request && hasCapability(native, "listAccounts")) {
     const { accounts: nativeAccounts, activeIndex } = await native.listAccounts();
@@ -43,7 +44,7 @@ export async function connectQorex(request = true): Promise<Wallet> {
 }
 
 export async function checkWallet(wallet: Wallet) {
-  const current = await walletAccount(wallet.evm, wallet.native, true);
+  const current = await walletAccount(wallet.evm, wallet.native, false);
   if (current.address !== wallet.address || current.qorAddress !== wallet.qorAddress) {
     throw new Error("The QoreX account changed. Reconnect and prepare a new signature.");
   }

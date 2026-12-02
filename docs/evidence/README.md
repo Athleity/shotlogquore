@@ -6,13 +6,14 @@ One row per real transaction or reading on qorechain-diana. Add rows as they hap
 |---|---|---|---|
 | PQC key registration | | | First transaction of the account, classical signature only, with proof of possession |
 | First hybrid transaction | | | Classical and ML-DSA-87 signatures together |
-| Deployment of ShotLog | | | Contract address and block |
+| Deployment of ShotLog | | [Diana deployment record](../../deployments/testnet.json) | On 2 December 2026, the creation receipt and deployed runtime matched the record and local build. |
 | Scoped EVM window opened | | | allowed-targets lists only ShotLog |
 | commitPlan | | | Plan committed in an earlier block |
 | submitRun referencing the plan | | | Signature verified by pqcVerify, planHash set |
 | submitRun with outcome Failed | | | Failed runs are recorded |
 | Second submitRun by same author | | | prevHead equals the first run's new head |
-| submitRun | | | Signature verified by pqcVerify |
+| Run submissions 1 and 2 | | [Run 1](https://shotlogquore.vercel.app/run/1), [Run 2](https://shotlogquore.vercel.app/run/2) | A read-only check on 2 December 2026 matched each signed message to the deployed view at the block before submission. Each signature verified locally and through the Diana precompile against the account's registered and proven key. |
+| Run 1 demo files | | [Manifest](../../shotlog-hadamard-manifest.json), [circuit](../../shotlog-hadamard.qasm), [counts](../../shotlog-hadamard-counts.json) | The reconstructed manifest and counts matched the on-chain fingerprints. The circuit fingerprint matched the verified manifest. |
 | attest | | | Second account |
 | Attack: bad signature | | | Reverts with BadSignature |
 | Attack: replay | | | Reverts on nonce |
@@ -25,3 +26,5 @@ One row per real transaction or reading on qorechain-diana. Add rows as they hap
 | Real PQC account and window reads | `qor178nscfyp0cq2ac5x7un4u98xrj4ayp6pt0kw08` and the zero address | [T-00 diana reads](../reference/spike-log.md#diana-reads) | Real response shapes for an unregistered account, a registered key without proof of possession, and absent windows. |
 | Deterministic ML-DSA-87 precompile checks | | [T-00 diana reads](../reference/spike-log.md#diana-reads) | `pqcKeyStatus` decoded four values. `pqcVerify` accepted plain and prefixed fixtures and refused changed data. |
 | Probe bytecode and gas simulation | | [T-00 diana simulation](../reference/spike-log.md#diana-simulation) | Compiled Cancun bytecode executed on diana in `eth_call`. The measured verifier call returned `true`. |
+
+The two recorded signatures establish that the contract accepted the expected bytes and registered keys. A new QoreX UI send under a ShotLog-only window still needs wallet approval and a receipt.

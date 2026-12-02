@@ -44,8 +44,11 @@ Before a diana deployment is recorded, users can still make and download a plan 
 
 ## Sample demo files
 
-The root-level `shotlog-hadamard.qasm` and
-`shotlog-hadamard-counts.json` files are demonstration data.
+The file set for [Diana Run 1](https://shotlogquore.vercel.app/run/1) includes the
+[circuit](shotlog-hadamard.qasm), [counts](shotlog-hadamard-counts.json), and
+[manifest](shotlog-hadamard-manifest.json). In **Verify files**, choose the
+manifest first to check its committed fingerprint, then choose the circuit and
+counts files to verify both fingerprints.
 
 The QASM file describes a one-qubit Hadamard circuit, but it was
 not executed by a quantum simulator or quantum hardware.
@@ -54,6 +57,6 @@ The counts file contains 1,000 samples (497 zeros and 503 ones)
 generated using a custom Node.js random 50/50 sampling script.
 These counts are not experimental or quantum-simulation results.
 
-The corresponding Run 1 record on QoreChain Diana is a testnet
-demonstration. Its fingerprints verify file integrity, not the
-scientific validity of the experiment.
+The manifest was reconstructed from the demo files and public metadata. Its
+canonical fingerprint matches Run 1. The fingerprints verify the integrity of
+the demo files.

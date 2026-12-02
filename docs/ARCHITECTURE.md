@@ -123,7 +123,7 @@ Budget `max-value` for the sum of each planned transaction's value plus `gasLimi
 
 ## Environment
 
-`.env` holds RPC URLs, chain IDs, and test account keys. It is gitignored. The supplied `.env.example` has the public settings and blank slots for `DEPLOYER_KEY`, `AUTHOR_KEY`, `ATTESTER_KEY` and `ATTESTER_2_KEY`.
+`.env` is ignored by Git. The supplied `.env.example` has the public settings, a blank `SHOTLOG_EXPECTED_DEPLOYER` for the deployer's public EVM address, and blank `AUTHOR_KEY`, `ATTESTER_KEY` and `ATTESTER_2_KEY` slots for the local operator CLI. Foundry uses an encrypted keystore for deployment. [Deployment handoff](../HANDOFF.md).
 
 | Name | Value |
 |---|---|
