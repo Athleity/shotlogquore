@@ -98,7 +98,7 @@ Shows run id, author (0x and qor1), block, time, manifest hash, result hash, key
 
 ## History page
 
-Query `RunSubmitted` logs from the deployment block in chunks (check the RPC's log range limit in T-11). Show newest first, with attestation counts from `Attested` logs. Empty state: "No runs yet."
+Read consecutive stored run IDs in pages at a single block snapshot. Show newest first with the recorded attestation counts. An author filter checks each page and offers earlier runs when the current range contains no matches. The run page rebuilds the author's submission chain from stored runs in ID order and checks it against `headOf` at the same block. Receipt verification still checks the recorded submission event.
 
 ## UI and accessibility checklist
 

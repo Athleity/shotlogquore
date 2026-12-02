@@ -52,17 +52,17 @@ export function History({ deployment }: { deployment: Deployment | null }) {
             </div>
             {invalid && <p id="author-filter-error" className="input-error" role="alert">Enter a valid qor1 or 0x address.</p>}
           </form>
-          {page.status === "loading" && <div className="panel-body"><p role="status">Reading ledger events…</p></div>}
+          {page.status === "loading" && <div className="panel-body"><p role="status">Reading ledger runs…</p></div>}
           {page.status === "error" && <div className="panel-body"><IssueView issue={page.issue} />
             <button className="button secondary" type="button" onClick={() => setRefresh(refresh + 1)}>Try again</button></div>}
           {page.status === "ready" && <>
             {page.value.rows.length ? <RunTable rows={page.value.rows} label="Submitted runs" /> :
-              <div className="panel-body"><p role="status">{page.value.next !== null ? "No runs in this block range." : author ? "No runs found for this author in this range." : trail.length === 1 ? "No runs yet." : "No runs in this block range."}</p></div>}
+              <div className="panel-body"><p role="status">{author ? "No runs found for this author in this range." : trail.length === 1 ? "No runs yet." : "No runs in this range."}</p></div>}
             {(trail.length > 1 || page.value.next !== null) && <div className="panel-body pager">
               <button className="button secondary" type="button" disabled={trail.length === 1} onClick={() => setTrail(trail.slice(0, -1))}>← Newer</button>
               <button className="button secondary" type="button" disabled={page.value.next === null} onClick={() => {
-                if (page.value.next) setTrail([...trail, page.value.next]);
-              }}>{page.value.rows.length ? "Older" : "Search earlier blocks"} →</button>
+                if (page.value.next) setTrail([...trail.slice(0, -1), page.value.cursor, page.value.next]);
+              }}>{page.value.rows.length ? "Older" : "Search earlier runs"} →</button>
             </div>}
           </>}
         </>}
