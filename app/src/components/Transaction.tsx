@@ -6,14 +6,14 @@ import type { Deployment } from "../lib/config";
 import { explain, type Issue } from "../lib/errors";
 import type { Action } from "../lib/message";
 import { canSign, signWithQorex, type Wallet } from "../lib/qorex";
-import { matchesQorexReview, prepareAction, prepareQorexSend, QorexSendUncertain, readQorexAuthorization, requireSameAuthorization, sendWithQorex,
-  verifySignature, type Prepared, type QorexAuthorization, type QorexSendReview } from "../lib/write";
+import { matchesQorexReview, prepareAction, prepareQorexSend, QorexSendUncertain, sendWithQorex,
+  verifySignature, type Prepared, type QorexSendReview } from "../lib/write";
 import { ExplorerLink, Fingerprint, IssueView, Link, saveJson } from "./Ui";
 
 type Stage = "ready" | "preparing" | "signing" | "verifying" | "reviewing" | "waiting" | "confirming" | "pending" | "confirmed" | "changed" | "uncertain" | "failed";
 const titles: Record<Stage, string> = {
   ready: "Ready to prepare", preparing: "Preparing the message", signing: "Signing in QoreX", verifying: "Verifying signature locally",
-  reviewing: "Checking gas, nonce and window", waiting: "Waiting for QoreX approval", confirming: "Confirming on Diana",
+  reviewing: "Checking gas and transaction terms", waiting: "Waiting for QoreX approval", confirming: "Confirming on Diana",
   pending: "Sent. Confirmation check pending", confirmed: "Confirmed", changed: "Confirmed. Transaction terms changed",
   uncertain: "Check QoreX activity", failed: "Failed",
 };
@@ -24,7 +24,7 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
 }) {
   const [stage, setStage] = useState<Stage>("ready");
   const [issue, setIssue] = useState<Issue | null>(null);
-  const [prepared, setPrepared] = useState<(Prepared & { signer: Address; authorization: QorexAuthorization }) | null>(null);
+  const [prepared, setPrepared] = useState<(Prepared & { signer: Address }) | null>(null);
   const [signature, setSignature] = useState<Hex | null>(null);
   const [sendReview, setSendReview] = useState<QorexSendReview | null>(null);
   const [sent, setSent] = useState<{ hash: Hex; review: QorexSendReview } | null>(null);
@@ -51,10 +51,8 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
       setSignature(null);
       setSendReview(null);
       setStage("preparing");
-      const [message, authorization] = await Promise.all([
-        prepareAction(deployment, action, wallet.address), readQorexAuthorization(deployment, wallet),
-      ]);
-      setPrepared({ ...message, signer: wallet.address, authorization });
+      const message = await prepareAction(deployment, action, wallet.address);
+      setPrepared({ ...message, signer: wallet.address });
       setStage("ready");
     });
   }
@@ -65,10 +63,7 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
       setSignature(null);
       setSendReview(null);
       setStage("signing");
-      const [latest, authorization] = await Promise.all([
-        prepareAction(deployment, action, wallet.address), readQorexAuthorization(deployment, wallet),
-      ]);
-      requireSameAuthorization(current.authorization, authorization);
+      const latest = await prepareAction(deployment, action, wallet.address);
       if (current.message !== latest.message || current.pubkey !== latest.pubkey) {
         throw new Error("The signing state changed. Refresh the message before approving a signature.");
       }
@@ -159,12 +154,10 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
       <div><dt>Function</dt><dd><code>{functionName}</code></dd></div>
       <div><dt>ShotLog nonce</dt><dd>{current.nonce.toString()}</dd></div>
       <div><dt>Native value</dt><dd>0 QOR</dd></div>
-      <div><dt>Pending EVM nonce</dt><dd>{(sendReview ?? current.authorization).evmNonce}</dd></div>
-      <div><dt>Verified window</dt><dd>ShotLog only. Expires at block {(sendReview ?? current.authorization).window.expiryHeight.toString()}.</dd></div>
-      <div><dt>Window fee budget</dt><dd>{(sendReview ?? current.authorization).window.remainingValue.toString()} uqor remaining</dd></div>
+      <div><dt>EVM authorisation</dt><dd>QoreX sets the nonce and requests a temporary transaction-specific window when needed.</dd></div>
       {sendReview && <>
-        <div><dt>Maximum transaction fee</dt><dd>{sendReview.fees.feeUqor.toString()} uqor</dd></div>
-        <div><dt>Gas limit and fee cap</dt><dd>{sendReview.fees.gas.toString()} gas at {sendReview.fees.maxFeePerGas.toString()} wei per gas</dd></div>
+        <div><dt>Estimated maximum fee</dt><dd>{sendReview.fees.feeUqor.toString()} uqor</dd></div>
+        <div><dt>Requested gas limit and fee cap</dt><dd>{sendReview.fees.gas.toString()} gas at {sendReview.fees.maxFeePerGas.toString()} wei per gas</dd></div>
       </>}
       <div><dt>Contract-checked signing message</dt><dd><pre>{hexToString(current.message)}</pre></dd></div>
     </dl>}
@@ -172,8 +165,8 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
     {stage === "uncertain" && <button type="button" className="button secondary" onClick={() => {
       setPrepared(null); setSignature(null); setSendReview(null); setIssue(null); setStage("ready");
     }}>I checked QoreX activity</button>}
-    {signature && current && !sendReview && !sent && <p className="caption">Review the estimated fee before opening the transaction approval.</p>}
-    {sendReview && <p className="caption">In QoreX, confirm that the account, Diana network, target and maximum fee match this review. Decline any changed scope.</p>}
+    {signature && current && !sendReview && !sent && <p className="caption">Review the estimated fee. QoreX will request a temporary transaction-specific window during the EVM approval if no existing window covers this transaction.</p>}
+    {sendReview && <p className="caption">In QoreX, confirm the Diana account, ShotLog contract, function, zero value and fee. Review every contract named in the temporary window. Approve only the expected ShotLog scope; decline any broader or unexpected scope.</p>}
     {sent && <div className="receipt">
       <Fingerprint value={sent.hash} label="transaction hash" />
       <ExplorerLink hash={sent.hash} />
