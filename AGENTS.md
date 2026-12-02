@@ -45,6 +45,7 @@ Before writing code, read docs/PRD.md, docs/ARCHITECTURE.md, docs/CONTRACT_SPEC.
 
 - React, Vite, TypeScript, viem. The browser uses QoreX only, found through EIP-6963 and `window.qorex`. T-00 settles the browser sender at the Saturday 18:00 IST gate. To approve a separate same-account EVM sender, update this rule and D-11 in `docs/DECISIONS.md` together with the testnet evidence. QoreX remains the browser's ML-DSA signer.
 - Check that the chain id is 9800 before any write.
+- For QoreX EVM writes, submit the exact reviewed transaction through the EIP-1193 provider and let QoreX open its per-transaction authorisation window during approval when needed. Never require a pre-opened window in the dApp. Preserve the destination, calldata, zero-value, gas and fee review, and verify the mined transaction against the review. Never request a broad standing window.
 - Every transaction shows its state: waiting for wallet, sent, confirmed, or failed with the decoded reason.
 - No backend server. The app reads the chain directly.
 
