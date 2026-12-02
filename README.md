@@ -30,6 +30,8 @@ Before a diana deployment is recorded, users can still make and download a plan 
 ## Project references
 
 - [Product requirements](docs/PRD.md)
+- [Production requirements](docs/PRODUCTION_PRD.md)
+- [Diana release checklist](docs/RELEASE_CHECKLIST.md)
 - [Contract ABI and signing format](docs/CONTRACT_SPEC.md)
 - [Architecture and canonical file format](docs/ARCHITECTURE.md)
 - [Diana evidence](docs/evidence/README.md)

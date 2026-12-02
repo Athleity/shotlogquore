@@ -1,6 +1,6 @@
 # ShotLog review handoff
 
-The Diana release points to the existing contract in `deployments/testnet.json`. Follow [TEST_PLAN.md](docs/TEST_PLAN.md) for acceptance criteria and [on-chain evidence](docs/evidence/README.md) for the verified receipt and runs.
+The Diana release points to the existing contract in `deployments/testnet.json`. See the [release checklist](docs/RELEASE_CHECKLIST.md) for current evidence and approval steps, the [test plan](docs/TEST_PLAN.md) for acceptance checks, and the [production PRD](docs/PRODUCTION_PRD.md) for the later launch criteria.
 
 ## Focus areas for review
 
@@ -60,7 +60,7 @@ Paths are relative to the repository root. Download an action file from the app 
 ## Testnet checks still open
 
 - **QoreX signing and sending.** Record the installed version. Compare the wallet signature with the deployed `expected*Message` view and the registered key. Confirm the wallet's approval keeps the window scoped to ShotLog and uses the current EVM nonce. Leave D-11 open until a real UI send provides evidence.
-- **Browser reads.** Verify REST CORS on the hosted origin. T-00 saw no allow-origin header on the window route and usable EVM RPC CORS. In that case the window row reports unavailable and the CLI can read it. Verify the bounded log query ranges and history pagination on diana. [T-00 observations](docs/reference/spike-log.md#diana-reads).
+- **Browser reads.** The hosted-origin window endpoint returned an allow-origin header on 2 December 2026. T-00 recorded a different result for its tested origin. Confirm availability and scope for the selected account at approval time. Verify the bounded log query ranges and history pagination on Diana. [Current readiness evidence](docs/evidence/README.md#readiness-on-2-december-2026).
 - **Independent replication.** The wallet unit tests cover account selection, revoked access and the wrong network. The Solidity suite uses mock precompiles. Demonstrate a real rerun and attestation with a different eligible account. Follow the remaining integration and audit checks in [TEST_PLAN.md](docs/TEST_PLAN.md).
 
-Independent security review and production readiness remain separate milestones. The fest submission deadline is 3 December 2026 at 05:29 IST.
+The defensive source review is complete. The [release security gate](docs/RELEASE_CHECKLIST.md#release-security-gate) records outstanding remediation and independent sign-off. The fest submission deadline is 3 December 2026 at 05:29 IST.

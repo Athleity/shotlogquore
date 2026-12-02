@@ -28,3 +28,16 @@ One row per real transaction or reading on qorechain-diana. Add rows as they hap
 | Probe bytecode and gas simulation | | [T-00 diana simulation](../reference/spike-log.md#diana-simulation) | Compiled Cancun bytecode executed on diana in `eth_call`. The measured verifier call returned `true`. |
 
 The two recorded signatures establish that the contract accepted the expected bytes and registered keys. A new QoreX UI send under a ShotLog-only window still needs wallet approval and a receipt.
+
+## Readiness on 2 December 2026
+
+| Read-only check | Observed result |
+|---|---|
+| Diana network and run count | The RPC returned EVM chain ID `9800`. The latest run ID was `2` and both runs had zero attestations. |
+| Existing author | The same public author appears on [Run 1](https://shotlogquore.vercel.app/run/1) and [Run 2](https://shotlogquore.vercel.app/run/2). Its key is registered and proven, with algorithm ID `1` and a positive testnet balance. |
+| EVM window | The existing author's REST record was readable and reported a closed window. A probe using the hosted app's origin received HTTP 200 with `Access-Control-Allow-Origin: *` for the window route. |
+| Prepared demo submission | The verified Run 1 manifest and result fingerprints produced a fresh unsigned `submitRun` message matching the deployed view at ShotLog nonce `2`. The proposed transaction targets the recorded Diana deployment and carries zero native value. The nonce and fee budget must be read again before approval. |
+| Desktop wallet | The hosted app returned “Open this page in QoreX or install the QoreX extension.” A wallet session, signing approval, and fresh receipt remain pending. |
+| Separate replication account | A separate public address and its independent replication files are pending. |
+
+Follow the [release checklist](../RELEASE_CHECKLIST.md) for the approval sequence and remaining actions.

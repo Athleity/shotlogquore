@@ -1,6 +1,6 @@
 # Threat model
 
-Draft. Finish it in T-16 with the real results from the scripts in docs/evidence.
+Diana threat model. The [release checklist](RELEASE_CHECKLIST.md) records the source review, remaining acceptance gates, and live evidence.
 
 ## What ShotLog protects
 
@@ -19,9 +19,9 @@ Someone who holds an account's classical secp256k1 key, because it leaked or bec
 | Send a Cosmos-lane transaction from the account | Refused | The cosmos path requires a Dilithium-5 signature next to the classical one. |
 | Open or replace an EVM window | Refused | Opening a window is a Cosmos-lane message that needs the hybrid signature. |
 | Send an EVM transaction to ShotLog with no live window | Refused (code 26 or 27) | The EVM lane admits only senders with a registered key and a live window. |
-| Send an EVM transaction to ShotLog while a window is live | Admitted, then reverts | `submitRun` and `attest` verify an ML-DSA-87 signature over the exact record with the registered key. |
-| Move value out of the account through the EVM | Limited | The scoped window lists only ShotLog as a target and caps native value at the fee budget. |
-| Replay an old signature | Reverts | The signed message contains the account's nonce, the contract address and the chain id. |
+| Send an EVM transaction to ShotLog while a window is live | Requires a valid ShotLog signature for a ledger write | `commitPlan`, `submitRun` and `attest` verify an ML-DSA-87 signature over the current action with the registered key. |
+| Move value out of the account through the EVM | Bounded by the active window | A verified ShotLog-only window confines its permitted target and caps the available native value. The browser's enforcement on unavailable scope has an open review finding. |
+| Reuse a consumed or stale signature | Rejected | The signed message binds the account nonce, contract address and chain ID. An unconsumed signature remains sensitive while the signed state is current. |
 
 The EVM window is the weak point by design. While it is live, a classical-key holder can spend its slots. The scoped window and small value cap keep that to wasted fees. Close the window when not in use.
 
@@ -30,7 +30,7 @@ The EVM window is the weak point by design. While it is live, a classical-key ho
 - Verify against the key the chain has registered for `msg.sender`, never a key passed in by the caller.
 - Require `possessionProven`. Registration without proof is allowed by the chain, so `registered` alone is not enough.
 - Domain separation: the signed bytes carry a ShotLog tag, the action, the contract address and the account. QoreX adds its own `qorechain-msg-v1` prefix and the chain id.
-- One nonce per account across both actions. A signed message is single use.
+- One nonce per account across all three actions. A successful action consumes its signed nonce.
 - `keyHash` is stored so a record shows which key signed it, even after a later key rotation.
 - No owner, admin, pause or upgrade path. Nobody can edit or delete a record.
 
