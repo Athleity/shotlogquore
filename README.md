@@ -10,7 +10,6 @@ ShotLog records cryptographic fingerprints of experiment files and the settings 
 - **Network:** QoreChain Diana testnet, EVM chain ID 9800
 - **Deployment:** block 11111003 · [creation transaction](https://explore.qore.network/tx/0x8f845599e7d152608d28152dbf81559aa12f876e67a86f7548cdf14b05fefe9c)
 
-[![ShotLog homepage](https://image.thum.io/get/width/1200/crop/900/noanimate/https://shotlog-diana.vercel.app/)](https://shotlog-diana.vercel.app/)
 
 
 ## What a ShotLog record means
