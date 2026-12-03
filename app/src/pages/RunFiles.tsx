@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { zeroHash, type Hex } from "viem";
-import runOneManifest from "../../../shotlog-hadamard-manifest.json?raw";
-import runOneCircuit from "../../../shotlog-hadamard.qasm?raw";
+import runOneManifest from "../../../examples/hadamard-run-1/manifest.json?raw";
+import runOneCircuit from "../../../examples/hadamard-run-1/circuit.qasm?raw";
 import { ScientificEvidence } from "../components/ScientificEvidence";
 import { FileInput, Fingerprint, IssueView, useResource, type Resource } from "../components/Ui";
 import { canonicalCircuit, checkArtifactText, readText, type ResultKind } from "../lib/canonical";
@@ -68,9 +68,9 @@ export function RunFiles({ run, plan, resultFile, setResultFile, setAuthenticate
 }) {
   const { manifestHash, resultHash, outcome } = run;
   const [circuit, setCircuit] = useState<File | null>(() =>
-    publishedRunOne ? new File([runOneCircuit], "shotlog-hadamard.qasm") : null);
+    publishedRunOne ? new File([runOneCircuit], "circuit.qasm") : null);
   const [manifest, setManifest] = useState<File | null>(() =>
-    publishedRunOne ? new File([runOneManifest], "shotlog-hadamard-manifest.json") : null);
+    publishedRunOne ? new File([runOneManifest], "manifest.json") : null);
   const [pasted, setPasted] = useState("");
   const [manifestText, setManifestText] = useState("");
   const [pasteIssue, setPasteIssue] = useState<Issue | null>(null);
