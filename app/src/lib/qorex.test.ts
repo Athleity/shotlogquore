@@ -14,7 +14,7 @@ function walletMock({ accounts = [other, account], selected = account, chain = "
   const request = vi.fn<Wallet["evm"]["request"]>(async ({ method }) => {
     if (method === "eth_chainId") return chain;
     if (method === "eth_accounts" || method === "eth_requestAccounts") return accounts;
-    throw new Error(\`Unexpected wallet request \${method}\`);
+    throw new Error(`Unexpected wallet request ${method}`);
   });
   const native = {
     capabilities: ["signArbitrary"],
@@ -72,7 +72,7 @@ describe("QoreX signer checks", () => {
     const { wallet, native } = walletMock();
     const bytes = Buffer.alloc(4627, 0xab);
     native.signArbitrary.mockResolvedValue({ pq: { algorithmId: 1, signature: bytes.toString("base64") } });
-    await expect(signWithQorex(wallet, "shotlog-test")).resolves.toBe(\`0x\${"ab".repeat(4627)}\`);
+    await expect(signWithQorex(wallet, "shotlog-test")).resolves.toBe(`0x${"ab".repeat(4627)}`);
     expect(native.signArbitrary).toHaveBeenCalledWith("qorechain-diana", wallet.qorAddress, "shotlog-test");
     expect(native.enable).toHaveBeenCalledTimes(1);
   });
