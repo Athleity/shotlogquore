@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { toQorAddress } from "@qorechain/evm/window";
 import { zeroAddress, zeroHash } from "viem";
-import runOneCounts from "../../../shotlog-hadamard-counts.json?raw";
+import runOneCounts from "../../../examples/hadamard-run-1/counts.json?raw";
 import { PublicRunVerificationPanel } from "../components/PublicRunVerification";
 import { ExplorerLink, Fingerprint, IssueView, Link, useResource } from "../components/Ui";
 import type { ResultKind } from "../lib/canonical";
@@ -49,7 +49,7 @@ function RunRecord({ data, deployment, wallet, connect, verification }: {
   const publishedRunOne = !verification && id === 1n &&
     data.run.manifestHash === "0x19735362633b6bcee7f88809137454ca09d3aef0d2b3b06a4c92112bf41a2c83";
   const [resultFile, setResultFile] = useState<File | null>(() =>
-    publishedRunOne ? new File([runOneCounts], "shotlog-hadamard-counts.json") : null);
+    publishedRunOne ? new File([runOneCounts], "counts.json") : null);
   const [authenticatedKind, setAuthenticatedKind] = useState<ResultKind | null>(null);
   const [refresh, setRefresh] = useState(0);
   const loadFresh = useCallback(() => readRun(deployment, id), [deployment, id, refresh]);
