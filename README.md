@@ -167,3 +167,27 @@ See [Public verification of Diana Runs 1 and 2](docs/evidence/public-run-verific
 The frontend structure and TypeScript configuration were adapted from the fullstack-web template in QoreChain's create-qorechain-dapp 0.14.0 scaffold. The project uses QoreChain's SDK, EVM helpers, QoreX provider types and PQC package, alongside React, Vite, TypeScript, viem and Foundry. Package versions are recorded in the app dependency manifests.
 
 ShotLog is distributed under the [MIT License](LICENSE).
+
+
+## IBM Quantum hardware — Joint-Loss V5
+
+The research batch used **IBM Quantum / `ibm_kingston`**, execution type **Quantum hardware**, stage `p3_full`, 19 measured bits and 32,768 shots per job. The four individual jobs are:
+
+| Configuration | Round | IBM job ID | Unique outcomes | Count-file SHA-256 |
+|---|---:|---|---:|---|
+| Plain (DD/twirling off) | 0 | `dc4iqk6q4uuc73a8ugjg` | 5,359 | `bbb1efdee5620fbd0a72c6f5bfafca5c2c45355e85c617d88d64e7e433939048` |
+| Plain (DD/twirling off) | 1 | `dc4isduq4uuc73a8uisg` | 5,328 | `5fa9b21598a00bf606ef0fdc7be1dff5d689e39da4c8929829a3935ecbff13ce` |
+| DD + twirling (XpXm DD, gate/measurement twirling on) | 0 | `dc4iraqnj2vs73dk7ejg` | 14,977 | `c1f46137d1db6b1b5a88b45c3f767c5f1d0f661b0d62825e1fcb581e158fddc4` |
+| DD + twirling (XpXm DD, gate/measurement twirling on) | 1 | `dc4it42nj2vs73dk7h00` | 14,844 | `68b20c5b2da64d21e2805c07bec40aab38e12871294f70cdad5504e021d0ae06` |
+
+Each individual count file was checked against its SHA-256 and sums to 32,768 over 19-bit keys. The V5 notebook reports 12.0 QPU seconds per job and a P3 transpilation summary of 386 two-qubit gates/depth 836. These are not exact per-job transpiled circuit reports.
+
+**Scientific pooled criteria** (two rounds/65,536 shots per configuration; not individual-job verdicts): Plain C1 fail, C2 fail, C3 fail, C4 pass, C5 budget pass. DD + twirling C1 pass, C2 fail, C3 fail, C4 pass, C5 budget pass.
+
+**Provenance limits:** exact executed ISA/QASM per-job circuits, exact SDK patch versions, per-job timestamps, physical layout/routing and calibration snapshots were not retained. The ShotLog circuit artifact is a logical pre-transpilation gate list, not the exact executed circuit. IBM completion was visually confirmed from supplied Workloads pages; API job retrieval was unavailable. A ShotLog signature proves what was submitted, not IBM provenance or scientific correctness.
+
+**ShotLog submissions:** Job 1 is confirmed as [Run 4](https://explore.qore.network/tx/0x4a1e89351fc72d2a999cba21bddc027c3e781d7ea97f7517dcf743ca735dd82f). Job 2 is confirmed as [Run 5](https://explore.qore.network/tx/0xce830ff543d75d2aceb9fcbfe6722e2f8643ea09547c9661bfe1aecbf19ee210), but its result hash matched while its manifest fingerprint differed from the prepared manifest; this remains unresolved. Jobs 3 and 4 have not yet been submitted. Do not resubmit Job 2.
+
+For all four IBM jobs, the four-choice form selection is **Quantum hardware** (`hardware`), with provider `IBM Quantum`, backend `ibm_kingston`, SDK label `Qiskit / qiskit-ibm-runtime SamplerV2`, version placeholder `not recorded in retained execution artifact`, optimization level 3, and Calibration association Unavailable. Do not upload pooled counts as individual jobs.
+
+See [full IBM V5 evidence report](docs/evidence/ibm-jointloss-v5.md).
