@@ -10,6 +10,15 @@ ShotLog records cryptographic fingerprints of experiment files and the settings 
 - **Network:** QoreChain Diana testnet, EVM chain ID 9800
 - **Deployment:** block 11111003 · [creation transaction](https://explore.qore.network/tx/0x8f845599e7d152608d28152dbf81559aa12f876e67a86f7548cdf14b05fefe9c)
 
+
+<p align="center">
+  <img src="app/public/ibm-quantum-system-one.webp" alt="Illustrative photo of IBM Quantum System One, used on the ShotLog homepage" width="100%" />
+</p>
+
+<p align="center">
+  <sub>Illustrative IBM Quantum System One photo · <a href="https://commons.wikimedia.org/wiki/File:IBM_Q_system_(Fraunhofer_2).jpg">IBM Research</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></sub>
+</p>
+
 ## What a ShotLog record means
 
 A confirmed record establishes that:
