@@ -118,6 +118,17 @@ describe("preparePlan", () => {
     });
   });
 
+  it.each(["hardware", "simulator", "classical", "other"] as const)(
+    "accepts every supported backend type: %s",
+    async (backendKind) => {
+      const prepared = await preparePlan(
+        makeMetadata({ backendKind }),
+        makeCircuit()
+      );
+      expect(JSON.parse(prepared.json).backend.kind).toBe(backendKind);
+    }
+  );
+
   it.each(["", "0", "-1", "1.5", "abc", "9007199254740992"])(
     "rejects invalid shot counts: %s",
     async (shots) => {
