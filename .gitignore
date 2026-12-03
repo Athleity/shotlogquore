@@ -9,3 +9,25 @@ broadcast/
 coverage/
 lcov.info
 .DS_Store
+
+# Local deployment and tooling output
+.vercel/
+.turbo/
+
+# Python development and test output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# TypeScript, test and log output
+*.tsbuildinfo
+*.log
+playwright-report/
+test-results/
+
+# Windows
+Thumbs.db
