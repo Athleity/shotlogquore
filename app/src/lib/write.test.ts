@@ -25,7 +25,7 @@ function walletMock() {
   const qorAddress = toQorAddress(account);
   const request = vi.fn<Wallet["evm"]["request"]>(async ({ method }) => {
     if (method === "eth_chainId") return "0x2648";
-    if (method === "eth_accounts") return [account];
+    if (method === "eth_accounts" || method === "eth_requestAccounts") return [account];
     if (method === "eth_sendTransaction") return transactionHash;
     throw new Error(`Unexpected QoreX request ${method}`);
   });
@@ -33,7 +33,7 @@ function walletMock() {
     address: account, qorAddress, accounts: [account], evm: { request },
     native: {
       capabilities: [], enable: vi.fn(), listAccounts: vi.fn(),
-      getKey: vi.fn().mockResolvedValue({ bech32Address: qorAddress }),
+      getKey: vi.fn().mockResolvedValue({ algo: "ethsecp256k1", bech32Address: qorAddress }),
     },
   };
   return { wallet, request };
@@ -101,7 +101,7 @@ describe("QoreX transaction-specific authorization", () => {
     const { wallet } = walletMock();
     wallet.evm.request = vi.fn(async ({ method }) => {
       if (method === "eth_chainId") return "0x2648";
-      if (method === "eth_accounts") return [account];
+      if (method === "eth_accounts" || method === "eth_requestAccounts") return [account];
       if (method === "eth_sendTransaction") return null;
       throw new Error(`Unexpected QoreX request ${method}`);
     });
