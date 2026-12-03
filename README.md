@@ -182,6 +182,33 @@ The frontend structure and TypeScript configuration were adapted from the fullst
 
 ShotLog is distributed under the [MIT License](LICENSE).
 
+## IBM Quantum hardware — Joint-Loss V5
+
+The V5 experiment batch ran on **IBM Quantum `ibm_kingston`**, using the `p3_full` stage, 19 measured bits and 32,768 shots per job. Select **Quantum hardware** (`hardware`) for every one of these jobs in the ShotLog Record form.
+
+| Configuration | Round | IBM job ID | Unique observed bitstrings | Individual counts SHA-256 | ShotLog |
+|---|---:|---|---:|---|---|
+| Plain — DD/twirling off | 0 | `dc4iqk6q4uuc73a8ugjg` | 5,359 | `bbb1efdee5620fbd0a72c6f5bfafca5c2c45355e85c617d88d64e7e433939048` | [Run 4](https://explore.qore.network/tx/0x4a1e89351fc72d2a999cba21bddc027c3e781d7ea97f7517dcf743ca735dd82f) confirmed |
+| Plain — DD/twirling off | 1 | `dc4isduq4uuc73a8uisg` | 5,328 | `5fa9b21598a00bf606ef0fdc7be1dff5d689e39da4c8929829a3935ecbff13ce` | [Run 5](https://explore.qore.network/tx/0xce830ff543d75d2aceb9fcbfe6722e2f8643ea09547c9661bfe1aecbf19ee210) confirmed; manifest mismatch unresolved |
+| DD + twirling — XpXm DD, gate/measurement twirling on | 0 | `dc4iraqnj2vs73dk7ejg` | 14,977 | `c1f46137d1db6b1b5a88b45c3f767c5f1d0f661b0d62825e1fcb581e158fddc4` | Not yet submitted to ShotLog |
+| DD + twirling — XpXm DD, gate/measurement twirling on | 1 | `dc4it42nj2vs73dk7h00` | 14,844 | `68b20c5b2da64d21e2805c07bec40aab38e12871294f70cdad5504e021d0ae06` | Not yet submitted to ShotLog |
+
+**Common software and compilation metadata:** Qiskit / qiskit-ibm-runtime SamplerV2; optimization level 3. Exact SDK package patch versions were not retained, so the ShotLog software-version field is explicitly marked `not recorded in retained execution artifact`. The retained V5 notebook reports 12.0 QPU seconds per job. Its P3 transpilation summary reports 386 two-qubit gates and depth 836; these are stage-level figures, not per-job ISA metrics.
+
+**Pooled scientific criteria** (two rounds / 65,536 shots per configuration; not individual-job verdicts):
+
+| Criterion | Plain | DD + twirling |
+|---|---|---|
+| C1 signal | Fail for `p3_full` | Pass |
+| C2 event | Fail | Fail |
+| C3 rain | Fail | Fail |
+| C4 amplification | Pass | Pass |
+| C5 QPU budget | Pass | Pass |
+
+**Important evidence limits:** the retained circuit artifact is a logical pre-transpilation gate list, not the exact IBM-transpiled ISA/QASM executed for each job. Exact per-job ISA circuits, SDK patch versions, start/finish timestamps, physical layout/routing and calibration snapshots were not retained. The four individual count files passed the retained checksum and 32,768-count checks, but the raw count JSON files, prepared manifest JSON files and logical circuit source are not yet published in this repository. See the [full IBM V5 evidence report](docs/evidence/ibm-jointloss-v5.md) for detailed configurations, provenance and reproduction notes.
+
+Run 5's result fingerprint matched its prepared counts file, but its on-chain manifest fingerprint differs from the prepared manifest fingerprint. This is disclosed in the evidence report; do not resubmit Job 2 or describe the manifest hashes as matching. A ShotLog fingerprint or signature establishes the bytes submitted by the signer; it does not independently prove IBM hardware provenance or scientific correctness.
+
 ## Research evidence
 
-The IBM Quantum Joint-Loss V5 hardware batch and its ShotLog submissions are documented in the [IBM V5 evidence report](docs/evidence/ibm-jointloss-v5.md). The report contains per-job identifiers, artifact hashes, pooled criteria and provenance limitations. A ShotLog fingerprint or signature establishes what was submitted; it does not independently prove hardware execution or scientific correctness.
+The [Diana evidence index](docs/evidence/README.md) records the deployment and on-chain run history. The [IBM Joint-Loss V5 report](docs/evidence/ibm-jointloss-v5.md) contains the detailed job metadata, file checksums, ledger status, pooled criteria and provenance limitations.
