@@ -319,16 +319,16 @@ describe("inspectManifest", () => {
 
   it("matches the circuit, counts and manifest fingerprints for Diana Run 1", async () => {
     const [manifest, circuit, counts] = await Promise.all([
-      readFile(new URL("../../../shotlog-hadamard-manifest.json", import.meta.url), "utf8"),
-      readFile(new URL("../../../shotlog-hadamard.qasm", import.meta.url), "utf8"),
-      readFile(new URL("../../../shotlog-hadamard-counts.json", import.meta.url), "utf8"),
+      readFile(new URL("../../../examples/hadamard-run-1/manifest.json", import.meta.url), "utf8"),
+      readFile(new URL("../../../examples/hadamard-run-1/circuit.qasm", import.meta.url), "utf8"),
+      readFile(new URL("../../../examples/hadamard-run-1/counts.json", import.meta.url), "utf8"),
     ]);
     const published = inspectManifest(manifest);
 
     expect(published.hash).toBe("0x19735362633b6bcee7f88809137454ca09d3aef0d2b3b06a4c92112bf41a2c83");
     expect(published.circuitHash).toBe("0xf63e393c33c4cd6ca99ba860797c9d61d46fc74b83e868c22282916bf8128fe2");
     expect(published.resultHash).toBe("0x1e4dd5367cf92a598846daeb27f71c5a5146650e45c651c04e7150ecbd91af10");
-    await expect(hashCircuit(new File([circuit], "shotlog-hadamard.qasm"))).resolves.toBe(published.circuitHash);
+    await expect(hashCircuit(new File([circuit], "circuit.qasm"))).resolves.toBe(published.circuitHash);
     expect(hashResult(counts, published.kind)).toBe(published.resultHash);
   });
 
