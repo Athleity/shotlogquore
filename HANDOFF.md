@@ -64,3 +64,8 @@ Paths are relative to the repository root. Download an action file from the app 
 - **Independent replication.** The wallet unit tests cover account selection, revoked access and the wrong network. The Solidity suite uses mock precompiles. Demonstrate a real rerun and attestation with a different eligible account. Follow the remaining integration and audit checks in [TEST_PLAN.md](docs/TEST_PLAN.md).
 
 The defensive review records browser and dependency fixes, the immutable plan commitment limitation, and the remaining independent sign-off. Verify the current release head and the outstanding live steps before approval. The fest submission deadline is 3 December 2026 at 05:29 IST. [Master audit](docs/MASTER_AUDIT.md), [security review](docs/SECURITY_REVIEW.md).
+
+
+## IBM V5 hardware handoff
+
+See [IBM Joint-Loss V5 evidence](docs/evidence/ibm-jointloss-v5.md). The correct backend is IBM Quantum `ibm_kingston`, execution type **Quantum hardware**. All four jobs are 19-bit `p3_full`, 32,768 shots each. Runs 4 and 5 are confirmed on Diana; Job 2's manifest fingerprint mismatch is unresolved. Jobs 3 and 4 remain unsubmitted to ShotLog. The exact backend-transpiled ISA/QASM files and some per-job metadata were not retained; do not invent them. The four-choice UI is on this PR branch. Before release, rerun CI, verify live QoreX approval scope, finish Jobs 3/4 after fingerprint checks, resolve the Run 5 discrepancy, and complete independent attestation/release review. Keep the Vercel project name unchanged; update its Git branch/commit only after CI passes and verify the preview before production promotion.
