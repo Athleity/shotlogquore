@@ -13,6 +13,10 @@ ShotLog records cryptographic fingerprints of experiment files and the settings 
 
 
 
+## Homepage
+
+![ShotLog homepage on QoreChain Diana](docs/images/shotlog-homepage.webp)
+
 ## What a ShotLog record means
 
 A confirmed record establishes that:
