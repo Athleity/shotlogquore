@@ -36,6 +36,19 @@ A record **does not** prove that an experiment ran on the claimed hardware, that
 
 The repository's [Diana evidence log](docs/evidence/README.md) links to the deployment and historical run verification details.
 
+## Execution type choices
+
+The Record form supports four execution types. The selected value is recorded in the ShotLog manifest.
+
+| Form option | Manifest value | When to use it |
+|---|---|---|
+| **Quantum hardware** | `hardware` | A physical quantum processor, including IBM Quantum `ibm_kingston`. |
+| **Quantum simulator** | `simulator` | A local or provider-hosted circuit simulator. |
+| **Classical demonstration** | `classical` | A classical algorithm, sampler or demonstration that is neither a quantum-device run nor a quantum simulation. |
+| **Other described execution** | `other` | Another execution method. Identify the environment in the Backend name and public description. |
+
+For every IBM Quantum Joint-Loss V5 job in this repository, select **Quantum hardware** (`hardware`). Qiskit is the SDK; it does not make the physical IBM backend a simulator.
+
 ## How a run is recorded
 
 1. **Prepare the evidence.** Select a UTF-8 circuit file and a result file. The app supports measured counts, probabilities and error-log evidence, subject to the validation and size limits described in the [architecture](docs/ARCHITECTURE.md).
