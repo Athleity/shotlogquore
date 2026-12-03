@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1040" viewBox="0 0 1440 1040" role="img" aria-labelledby="title desc">
+<title id="title">ShotLog homepage — dark blue theme</title>
+<desc id="desc">Dark navy and blue homepage preview based on the ShotLog application layout, with navigation, experiment ledger hero, record and verify actions, contract status, run search, evidence cards and wallet readiness.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07142d"/><stop offset=".55" stop-color="#0b1c3b"/><stop offset="1" stop-color="#08132b"/></linearGradient>
+  <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#122b53"/><stop offset="1" stop-color="#0c1d3d"/></linearGradient>
+  <linearGradient id="button" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#087bff"/><stop offset="1" stop-color="#1763e8"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#143c70"/><stop offset=".5" stop-color="#081b37"/><stop offset="1" stop-color="#164d8b"/></linearGradient>
+  <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0b66e8" stop-opacity="0"/><stop offset=".5" stop-color="#1389ff" stop-opacity=".85"/><stop offset="1" stop-color="#0b66e8" stop-opacity="0"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="13"/></filter>
+  <style>
+    .ui{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#edf4ff}
+    .muted{fill:#aebfda}
+    .blue{fill:#48a8ff}
+    .small{font-size:14px}
+    .body{font-size:19px}
+    .label{font-size:16px;font-weight:600}
+    .card{fill:url(#panel);stroke:#244b7f;stroke-width:1.5}
+  </style>
+</defs>
+<rect width="1440" height="1040" fill="url(#bg)"/>
+<circle cx="1210" cy="320" r="290" fill="#087bff" opacity=".08" filter="url(#shadow)"/>
+<path d="M0 94H1440" stroke="#1b3c68"/>
+<!-- Header -->
+<rect x="36" y="21" width="46" height="46" rx="9" fill="#0d6df2"/>
+<path d="M47 34h24M47 44h24M47 54h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<text class="ui" x="96" y="55" font-size="29" font-weight="750">ShotLog</text>
+<path d="M255 19v55" stroke="#28446c"/>
+<g class="ui" font-size="17">
+  <text x="298" y="51" fill="#5bb2ff" font-weight="700">Dashboard</text>
+  <text x="438" y="51" class="muted">Record</text>
+  <text x="540" y="51" class="muted">History</text>
+  <text x="650" y="51" class="muted">Verify</text>
+  <text x="750" y="51" class="muted">Compare</text>
+</g>
+<rect x="1112" y="23" width="139" height="43" rx="21" fill="#102b50" stroke="#2560a1"/>
+<circle cx="1132" cy="44" r="6" fill="#32d3a2"/>
+<text class="ui" x="1147" y="50" font-size="15">Diana testnet</text>
+<rect x="1265" y="20" width="145" height="48" rx="11" fill="url(#button)"/>
+<text class="ui" x="1283" y="50" font-size="15" font-weight="700">Connect QoreX</text>
+<!-- Hero -->
+<text class="ui" x="54" y="188" font-size="67" font-weight="760" letter-spacing="-2">ShotLog</text>
+<text class="ui" x="54" y="247" font-size="38" font-weight="700">A public ledger for quantum experiments.</text>
+<text class="ui muted" x="56" y="297" font-size="22">Sign experiment fingerprints with ML-DSA-87, verify shared files,</text>
+<text class="ui muted" x="56" y="329" font-size="22">and record independent replications on Diana.</text>
+<rect x="56" y="367" width="198" height="58" rx="29" fill="url(#button)"/>
+<path d="M82 386l18 10-18 10z" fill="#fff"/>
+<text class="ui" x="112" y="403" font-size="19" font-weight="700">Record a run</text>
+<rect x="270" y="367" width="214" height="58" rx="29" fill="#0b1b38" stroke="#5aa8ff" stroke-width="1.8"/>
+<path d="M295 384l12-5 12 5v11c0 10-12 15-12 15s-12-5-12-15z" fill="none" stroke="#d7e8ff" stroke-width="2"/>
+<path d="M302 395l4 4 7-8" fill="none" stroke="#67b6ff" stroke-width="2" stroke-linecap="round"/>
+<text class="ui" x="330" y="403" font-size="19" font-weight="650">Verify a record</text>
+<path d="M55 451H850" stroke="#24456f"/>
+<rect x="58" y="472" width="35" height="35" rx="8" fill="#0d6df2"/>
+<path d="M66 482h19M66 490h19M66 498h19" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+<text class="ui" x="105" y="489" font-size="16" font-weight="650">ShotLog contract on Diana</text>
+<text class="ui muted" x="105" y="513" font-family="monospace" font-size="15">0x810fcc10de0171ae0c4277c7233375a67258f389</text>
+<!-- Homepage's IBM preview card -->
+<rect x="891" y="126" width="495" height="393" rx="20" fill="#087bff" opacity=".12" filter="url(#shadow)"/>
+<rect x="870" y="112" width="516" height="407" rx="18" fill="url(#glass)" stroke="#2774c5" stroke-width="1.8"/>
+<rect x="892" y="135" width="472" height="338" rx="12" fill="#07152c" stroke="#2a5a91"/>
+<path d="M915 170h425M915 418h425" stroke="#2466a5" stroke-opacity=".8"/>
+<path d="M925 177l-18 65v157l18 19M1330 177l18 65v157l-18 19" fill="none" stroke="#298cff" stroke-width="3" opacity=".7"/>
+<rect x="955" y="185" width="345" height="222" rx="10" fill="#0c2547" stroke="#4d9ef2" stroke-width="2"/>
+<path d="M975 206h305M975 386h305" stroke="#79c4ff" stroke-opacity=".45"/>
+<path d="M1003 206v177M1250 206v177" stroke="#7abfff" stroke-width="5" opacity=".75"/>
+<rect x="1071" y="205" width="111" height="178" rx="48" fill="#122d51" stroke="#90cfff" stroke-width="2.5"/>
+<ellipse cx="1127" cy="205" rx="55" ry="15" fill="#b9ddff" fill-opacity=".72" stroke="#d5eaff" stroke-width="2"/>
+<path d="M1080 235h95M1080 256h95M1080 278h95M1080 300h95M1080 322h95M1080 344h95" stroke="#5fb6ff" stroke-opacity=".7"/>
+<path d="M1060 182h136" stroke="#f4fbff" stroke-width="3" opacity=".8" filter="url(#shadow)"/>
+<text class="ui" x="916" y="456" font-size="20" font-weight="700">IBM Quantum System One</text>
+<circle cx="922" cy="489" r="7" fill="#38a8ff"/>
+<text class="ui muted" x="940" y="495" font-size="15">Illustrative hardware preview</text>
+<!-- Find a run -->
+<rect x="47" y="554" width="1346" height="112" rx="16" class="card"/>
+<circle cx="94" cy="609" r="20" fill="none" stroke="#379cff" stroke-width="5"/>
+<path d="M109 624l19 19" stroke="#379cff" stroke-width="5" stroke-linecap="round"/>
+<text class="ui" x="151" y="600" font-size="22" font-weight="750">Find a run</text>
+<text class="ui muted" x="151" y="629" font-size="16">Search by run ID or transaction hash</text>
+<rect x="450" y="578" width="755" height="62" rx="12" fill="#071831" stroke="#315c90" stroke-width="1.5"/>
+<text class="ui muted" x="474" y="616" font-size="17">e.g. dc4isduq4uuc73a8uisg or 0x...</text>
+<rect x="1224" y="578" width="144" height="62" rx="12" fill="url(#button)"/>
+<text class="ui" x="1257" y="616" font-size="18" font-weight="700">Find run</text>
+<!-- Feature cards -->
+<rect x="47" y="691" width="648" height="133" rx="16" class="card"/>
+<path d="M88 735l28-12 28 12v26c0 23-28 37-28 37s-28-14-28-37z" fill="none" stroke="#3aa6ff" stroke-width="4"/>
+<path d="M104 761l9 9 18-21" fill="none" stroke="#8bd0ff" stroke-width="4" stroke-linecap="round"/>
+<text class="ui" x="169" y="741" font-size="23" font-weight="750">Evidence stays inspectable</text>
+<text class="ui muted" x="169" y="774" font-size="17">View run details, verify fingerprints, and check on-chain records.</text>
+<path d="M651 750l12 12-12 12" fill="none" stroke="#8cb8e9" stroke-width="3"/>
+<rect x="718" y="691" width="675" height="133" rx="16" class="card"/>
+<path d="M768 730l35-17 35 17-35 18zM768 756l35 18 35-18M768 782l35 18 35-18" fill="none" stroke="#3aa6ff" stroke-width="4" stroke-linejoin="round"/>
+<text class="ui" x="868" y="741" font-size="23" font-weight="750">History includes attestations</text>
+<text class="ui muted" x="868" y="774" font-size="17">See independent replications and cryptographic proofs.</text>
+<path d="M1344 750l12 12-12 12" fill="none" stroke="#8cb8e9" stroke-width="3"/>
+<!-- Wallet readiness -->
+<rect x="47" y="849" width="1346" height="116" rx="16" fill="#0b1d3a" stroke="#244b7f"/>
+<text class="ui" x="76" y="886" font-size="21" font-weight="750">Wallet readiness</text>
+<rect x="1191" y="865" width="164" height="30" rx="15" fill="#243855"/>
+<text class="ui muted" x="1225" y="885" font-size="14">Disconnected</text>
+<text class="ui muted" x="77" y="921" font-size="16">Connect QoreX to check your key, balance and transaction window.</text>
+<rect x="76" y="932" width="213" height="0" fill="none"/>
+<!-- Footer -->
+<path d="M0 992H1440" stroke="#1b3c68"/>
+<text class="ui muted" x="50" y="1023" font-size="14">ShotLog on QoreChain Diana</text>
+<text class="ui muted" x="1083" y="1023" font-size="14">About and help</text>
+<text class="ui muted" x="1212" y="1023" font-size="14">Wallet</text>
+<text class="ui muted" x="1290" y="1023" font-size="14">QoreChain Explorer</text>
+</svg>
