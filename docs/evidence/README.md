@@ -109,3 +109,8 @@ Never commit private keys, seed phrases, wallet recovery material or authenticat
 - [QoreChain API and QoreX behavior](../API_CONTRACTS.md)
 - [Diana release checklist](../RELEASE_CHECKLIST.md)
 - [Threat model](../THREAT_MODEL.md)
+
+
+## Joint-Loss V5 IBM hardware batch
+
+Four IBM Quantum `ibm_kingston` jobs for `p3_full` are documented in [ibm-jointloss-v5.md](ibm-jointloss-v5.md). Each contains 32,768 19-bit measured outcomes; individual count-file hashes are recorded there. The correct four-choice execution type is **Quantum hardware**. Runs 4 and 5 are on-chain; Job 2 has a manifest fingerprint discrepancy. Jobs 3 and 4 are not yet on-chain. Exact executed ISA/QASM circuits and some per-job metadata were not retained. ShotLog fingerprints prove submitted file bytes, not provider provenance or scientific validity.
