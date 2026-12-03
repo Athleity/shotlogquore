@@ -12,11 +12,11 @@ ShotLog records cryptographic fingerprints of experiment files and the settings 
 
 
 <p align="center">
-  <img src="app/public/shotlog-run-preview.png" alt="ShotLog web application preview showing a Diana ledger record and its verification details" width="100%" />
+  <img src="docs/images/shotlog-homepage-dark.svg" alt="ShotLog homepage in a dark navy and blue theme, showing the real homepage content and sections" width="100%" />
 </p>
 
 <p align="center">
-  <sub>ShotLog web application preview · Diana ledger record</sub>
+  <sub>ShotLog homepage · dark blue theme</sub>
 </p>
 
 ## What a ShotLog record means
