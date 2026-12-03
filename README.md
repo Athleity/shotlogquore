@@ -10,6 +10,12 @@ ShotLog records cryptographic fingerprints of experiment files and the settings 
 - **Network:** QoreChain Diana testnet, EVM chain ID 9800
 - **Deployment:** block 11111003 · [creation transaction](https://explore.qore.network/tx/0x8f845599e7d152608d28152dbf81559aa12f876e67a86f7548cdf14b05fefe9c)
 
+## Original blue homepage
+
+![Original blue ShotLog homepage](docs/assets/shotlog-homepage-blue.webp)
+
+*Owner-supplied static screenshot reference. This image documents the intended blue homepage; it does not itself change the deployed app.*
+
 ## What a ShotLog record means
 
 A confirmed record establishes that:
