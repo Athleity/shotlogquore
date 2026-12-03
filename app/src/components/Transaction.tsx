@@ -1,17 +1,21 @@
+import "../workflow.css";
 import { useRef, useState } from "react";
 import { hexToString, type Address, type Hex } from "viem";
 import { client, confirmAction } from "../lib/chain";
 import type { Deployment } from "../lib/config";
 import { explain, type Issue } from "../lib/errors";
 import type { Action } from "../lib/message";
-import { canSign, checkWallet, signWithQorex, type Wallet } from "../lib/qorex";
-import { encodeAction, prepareAction, sendWithQorex, verifySignature, type Prepared } from "../lib/write";
+import { canSign, signWithQorex, type Wallet } from "../lib/qorex";
+import { matchesQorexReview, prepareAction, prepareQorexSend, QorexSendUncertain, sendWithQorex,
+  verifySignature, type Prepared, type QorexSendReview } from "../lib/write";
 import { ExplorerLink, Fingerprint, IssueView, Link, saveJson } from "./Ui";
 
-type Stage = "ready" | "preparing" | "signing" | "verifying" | "waiting" | "confirming" | "pending" | "confirmed" | "failed";
+type Stage = "ready" | "preparing" | "signing" | "verifying" | "reviewing" | "waiting" | "confirming" | "pending" | "confirmed" | "changed" | "uncertain" | "failed";
 const titles: Record<Stage, string> = {
   ready: "Ready to prepare", preparing: "Preparing the message", signing: "Signing in QoreX", verifying: "Verifying signature locally",
-  waiting: "Waiting for wallet", confirming: "Confirming on diana", pending: "Sent. Receipt pending", confirmed: "Confirmed", failed: "Failed",
+  reviewing: "Checking gas and transaction terms", waiting: "Waiting for QoreX approval", confirming: "Confirming on Diana",
+  pending: "Sent. Confirmation check pending", confirmed: "Confirmed", changed: "Confirmed. Transaction terms changed",
+  uncertain: "Check QoreX activity", failed: "Failed",
 };
 
 export function Transaction({ action, deployment, wallet, connect, onConfirmed, onBusyChange }: {
@@ -22,12 +26,13 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
   const [issue, setIssue] = useState<Issue | null>(null);
   const [prepared, setPrepared] = useState<(Prepared & { signer: Address }) | null>(null);
   const [signature, setSignature] = useState<Hex | null>(null);
-  const [sent, setSent] = useState<{ hash: Hex; from: Address; data: Hex } | null>(null);
+  const [sendReview, setSendReview] = useState<QorexSendReview | null>(null);
+  const [sent, setSent] = useState<{ hash: Hex; review: QorexSendReview } | null>(null);
   const [runId, setRunId] = useState<bigint | null>(null);
   const busy = useRef(false);
-  const working = ["preparing", "signing", "verifying", "waiting", "confirming"].includes(stage);
+  const working = ["preparing", "signing", "verifying", "reviewing", "waiting", "confirming"].includes(stage);
   const current = prepared?.signer === wallet?.address ? prepared : null;
-  const unlocked = Boolean(wallet && canSign(wallet) && !working && !sent);
+  const unlocked = Boolean(wallet && canSign(wallet) && !working && !sent && stage !== "uncertain");
 
   async function handle(operation: () => Promise<void>) {
     if (busy.current) return;
@@ -35,7 +40,7 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
     onBusyChange?.(true);
     setIssue(null);
     try { await operation(); }
-    catch (error) { setIssue(explain(error)); setStage("failed"); }
+    catch (error) { setIssue(explain(error)); setStage(error instanceof QorexSendUncertain ? "uncertain" : "failed"); }
     finally { busy.current = false; onBusyChange?.(false); }
   }
 
@@ -44,8 +49,8 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
     await handle(async () => {
       setPrepared(null);
       setSignature(null);
+      setSendReview(null);
       setStage("preparing");
-      await checkWallet(wallet);
       const message = await prepareAction(deployment, action, wallet.address);
       setPrepared({ ...message, signer: wallet.address });
       setStage("ready");
@@ -53,10 +58,15 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
   }
 
   async function sign() {
-    if (!wallet || !current || sent) return;
+    if (!deployment || !wallet || !current || sent) return;
     await handle(async () => {
       setSignature(null);
+      setSendReview(null);
       setStage("signing");
+      const latest = await prepareAction(deployment, action, wallet.address);
+      if (current.message !== latest.message || current.pubkey !== latest.pubkey) {
+        throw new Error("The signing state changed. Refresh the message before approving a signature.");
+      }
       const signed = await signWithQorex(wallet, current.data);
       setStage("verifying");
       await verifySignature(current, signed);
@@ -73,7 +83,7 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
     if (receipt.status === "reverted") {
       setStage("failed");
       try {
-        await client.call({ to: deployment.address, data: transaction.data, account: transaction.from, blockNumber: receipt.blockNumber });
+        await client.call({ to: deployment.address, data: transaction.review.data, account: transaction.review.from, blockNumber: receipt.blockNumber });
         setIssue({ message: "The transaction reverted on diana. Review the receipt before preparing a new transaction." });
       } catch (error) {
         const decoded = explain(error);
@@ -81,13 +91,17 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
       }
       return;
     }
-    const result = confirmAction(deployment, action, transaction.from, receipt.logs);
-    if (!result.confirmed) {
+    const result = confirmAction(deployment, action, transaction.review.from, receipt.logs);
+    if (receipt.from.toLowerCase() !== transaction.review.from.toLowerCase() ||
+        receipt.to?.toLowerCase() !== deployment.address.toLowerCase() || !result.confirmed) {
       setStage("failed");
       setIssue({ message: "The receipt does not contain the requested ShotLog action. Review the transaction in QoreX." });
       return;
     }
-    setStage("confirmed");
+    const mined = await client.getTransaction({ hash: receipt.transactionHash });
+    const matches = matchesQorexReview(mined, transaction.review);
+    setStage(matches ? "confirmed" : "changed");
+    if (!matches) setIssue({ message: "Diana confirmed the requested action. The mined transaction differs from the reviewed network, nonce, payload, or fee terms. Inspect the receipt before taking another action." });
     if (result.runId !== undefined) setRunId(result.runId);
     onConfirmed?.();
   }
@@ -96,22 +110,33 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
     try { await confirm(transaction); }
     catch (error) {
       setStage("pending");
-      setIssue({ message: "Diana did not return a receipt yet. Check the same transaction again.", detail: explain(error).detail });
+      setIssue({ message: "Diana did not return all the confirmation details yet. Check the same transaction again.", detail: explain(error).detail });
     }
   }
 
-  async function send() {
+  async function reviewTransaction() {
     if (!deployment || !wallet || !current || !signature || sent) return;
     await handle(async () => {
+      setStage("reviewing");
+      setSendReview(null);
+      setSendReview(await prepareQorexSend(deployment, action, wallet, current, signature));
+      setStage("ready");
+    });
+  }
+
+  async function send() {
+    if (!deployment || !wallet || !current || !signature || !sendReview || sent) return;
+    await handle(async () => {
       setStage("waiting");
-      const hash = await sendWithQorex(deployment, action, wallet, current, signature);
-      const transaction = { hash, from: wallet.address, data: encodeAction(action, signature) };
+      const hash = await sendWithQorex(deployment, action, wallet, current, signature, sendReview);
+      const transaction = { hash, review: sendReview };
       setSent(transaction);
       await confirmSafely(transaction);
     });
   }
 
   const label = action.kind === "plan" ? "Commit plan" : action.kind === "attest" ? "Send attestation" : "Send run";
+  const functionName = action.kind === "plan" ? "commitPlan" : action.kind === "attest" ? "attest" : "submitRun";
   const actionDownload = <button type="button" className="text-button" onClick={() => {
     const json = JSON.stringify(action, (_, value: unknown) => typeof value === "bigint" ? value.toString() : value, 2);
     saveJson(`shotlog-${action.kind}.json`, `${json}\n`);
@@ -121,28 +146,51 @@ export function Transaction({ action, deployment, wallet, connect, onConfirmed, 
     <h3>Sign and send</h3>
     {!wallet && <p>Connect QoreX to sign with your registered ML-DSA-87 key. <button type="button" className="text-button" onClick={connect}>Connect QoreX</button></p>}
     {wallet && !canSign(wallet) && <p className="notice">Update QoreX to a version with ML-DSA-87 message signing.</p>}
-    <p className="transaction-status" role="status">{stage === "ready" ? signature && current ? "Signature verified locally" : current ? "Ready to sign" : titles.ready : titles[stage]}</p>
+    <p className="transaction-status" role="status">{stage === "ready" ? sendReview && current ? "Transaction ready for separate approval" : signature && current ? "Signature verified locally" : current ? "Ready to sign" : titles.ready : titles[stage]}</p>
     {current && <dl className="record-fields message-fields">
+      <div><dt>Network</dt><dd>QoreChain Diana (9800)</dd></div>
       <div><dt>Contract</dt><dd><Fingerprint value={deployment.address} label="contract address" /></dd></div>
       <div><dt>Signing account</dt><dd><Fingerprint value={current.signer} label="signing account" /></dd></div>
+      <div><dt>Function</dt><dd><code>{functionName}</code></dd></div>
       <div><dt>ShotLog nonce</dt><dd>{current.nonce.toString()}</dd></div>
-      <div><dt>Message verified by the contract</dt><dd><pre>{hexToString(current.message)}</pre></dd></div>
+      <div><dt>Native value</dt><dd>0 QOR</dd></div>
+      <div><dt>EVM authorisation</dt><dd>QoreX sets the nonce and requests a temporary transaction-specific window when needed.</dd></div>
+      {sendReview && <>
+        <div><dt>Estimated maximum fee</dt><dd>{sendReview.fees.feeUqor.toString()} uqor</dd></div>
+        <div><dt>Requested gas limit and fee cap</dt><dd>{sendReview.fees.gas.toString()} gas at {sendReview.fees.maxFeePerGas.toString()} wei per gas</dd></div>
+      </>}
+      <div><dt>Contract-checked signing message</dt><dd><pre>{hexToString(current.message)}</pre></dd></div>
     </dl>}
     {issue && <IssueView issue={issue} />}
-    {signature && current && !sent && <p className="caption">If QoreX offers a window, approve it only if the listed target is the ShotLog contract above.</p>}
+    {stage === "uncertain" && <button type="button" className="button secondary" onClick={() => {
+      setPrepared(null); setSignature(null); setSendReview(null); setIssue(null); setStage("ready");
+    }}>I checked QoreX activity</button>}
+    {signature && current && !sendReview && !sent && <p className="caption">Review the estimated fee. QoreX will request a temporary transaction-specific window during the EVM approval if no existing window covers this transaction.</p>}
+    {sendReview && <p className="caption">In QoreX, confirm the Diana account, ShotLog contract, function, zero value and fee. Review every contract named in the temporary window. Approve only the expected ShotLog scope; decline any broader or unexpected scope.</p>}
     {sent && <div className="receipt">
       <Fingerprint value={sent.hash} label="transaction hash" />
       <ExplorerLink hash={sent.hash} />
       {runId !== null && <Link className="button primary" href={`/run/${runId}`}>Open run {runId.toString()} <span aria-hidden="true">→</span></Link>}
       {stage === "pending" && <button className="button secondary" type="button" onClick={() => void handle(() => confirmSafely(sent))}>Check receipt</button>}
       {stage === "failed" && <button className="button secondary" type="button" onClick={() => {
-        setSent(null); setSignature(null); setPrepared(null); setIssue(null); setStage("ready");
+        setSent(null); setSignature(null); setPrepared(null); setSendReview(null); setIssue(null); setStage("ready");
       }}>Prepare a new attempt</button>}
     </div>}
-    {!sent && <div className="actions">
-      <button className={`button ${current ? "secondary" : "primary"}`} type="button" disabled={!unlocked} onClick={() => void prepare()}>{current ? "Refresh message" : "Prepare message"}</button>
-      <button className={`button ${current && !signature ? "primary" : "secondary"}`} type="button" disabled={!unlocked || !current} onClick={() => void sign()}>Sign in QoreX</button>
-      <button className={`button ${signature ? "primary" : "secondary"}`} type="button" disabled={!unlocked || !current || !signature} onClick={() => void send()}>{label}</button>
+    {!sent && <div className="approval-groups">
+      <section className="approval-group" aria-label="Message signature">
+        <h4>Message signature</h4>
+        <p className="caption">Sign the prepared message with your registered key.</p>
+        <div className="actions">
+          <button className={`button ${current ? "secondary" : "primary"}`} type="button" disabled={!unlocked} onClick={() => void prepare()}>{current ? "Refresh message" : "Prepare message"}</button>
+          <button className={`button ${current && !signature ? "primary" : "secondary"}`} type="button" disabled={!unlocked || !current} onClick={() => void sign()}>Sign in QoreX</button>
+        </div>
+      </section>
+      <section className="approval-group" aria-label="Diana transaction">
+        <h4>Diana transaction</h4>
+        <p className="caption">After signature verification, review the fee and approve a separate transaction to publish.</p>
+        {signature && current && <div className="actions"><button className={`button ${sendReview ? "secondary" : "primary"}`} type="button" disabled={!unlocked} onClick={() => void reviewTransaction()}>Review transaction</button></div>}
+        {sendReview && current && <div className="actions"><button className="button primary" type="button" disabled={!unlocked || stage !== "ready"} onClick={() => void send()}>{label}</button></div>}
+      </section>
     </div>}
     <details className="form-details"><summary>Operator CLI</summary>{actionDownload}</details>
   </section>;

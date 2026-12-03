@@ -1,0 +1,15 @@
+{
+  "cosmosChainId": "qorechain-diana",
+  "chainId": 9800,
+  "address": "0x810fcc10de0171ae0c4277c7233375a67258f389",
+  "block": "11111003",
+  "transactionHash": "0x8f845599e7d152608d28152dbf81559aa12f876e67a86f7548cdf14b05fefe9c",
+  "compiler": {
+    "version": "0.8.24+commit.e11b9ed9",
+    "evmVersion": "cancun",
+    "optimizer": {
+      "enabled": false,
+      "runs": 200
+    }
+  }
+}

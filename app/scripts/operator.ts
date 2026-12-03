@@ -11,7 +11,8 @@ import { diana, EVM_RPC, isHash, parseDeployment, REST, type Deployment } from "
 import { explain } from "../src/lib/errors";
 import type { Action } from "../src/lib/message";
 import { extractSignature } from "../src/lib/qorex";
-import { encodeAction, estimateAction, freshCalldata, prepareAction, verifySignature } from "../src/lib/write";
+import { readWindow, requireScopedWindow } from "../src/lib/rest";
+import { encodeAction, estimateAction, freshCalldata, prepareAction, readPendingNonce, verifySignature } from "../src/lib/write";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const usage = `ShotLog operator commands
@@ -83,13 +84,10 @@ function windowStatus(address: Address) {
 
 async function send(deployment: Deployment, account: ReturnType<typeof privateKeyToAccount>, action: Action, signature: Hex) {
   const data = await verifiedCalldata(deployment, action, account.address, signature);
-  const [fees, window] = await Promise.all([estimateAction(deployment, account.address, data), windowStatus(account.address)]);
-  if (!window.live || window.nativeOnly || window.allowedTargets.length !== 1 ||
-      window.allowedTargets[0].toLowerCase() !== deployment.address.toLowerCase() ||
-      window.remainingBlocks < 1n || window.remainingTxs < 1n || window.remainingValue < fees.feeUqor) {
-    throw new Error(`Open a live window scoped to ${deployment.address} with at least one transaction and ${fees.feeUqor} uqor remaining.`);
-  }
-  const nonce = await client.getTransactionCount({ address: account.address, blockTag: "pending" });
+  const fees = await estimateAction(deployment, account.address, data);
+  const [window, height] = await Promise.all([readWindow(toQorAddress(account.address)), client.getBlockNumber({ cacheTime: 0 })]);
+  requireScopedWindow(window, deployment.address, height, fees.feeUqor);
+  const nonce = await readPendingNonce(account.address);
   const walletClient = createWalletClient({ account, chain: diana, transport: http(EVM_RPC, { retryCount: 0, timeout: 8500 }) });
   const hash = await walletClient.sendTransaction({ to: deployment.address, data, value: 0n, nonce,
     gas: fees.gas, maxFeePerGas: fees.maxFeePerGas, maxPriorityFeePerGas: fees.maxPriorityFeePerGas });

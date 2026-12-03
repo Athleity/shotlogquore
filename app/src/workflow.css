@@ -1,0 +1,23 @@
+.approval-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .75rem;
+}
+
+.approval-group {
+  display: grid;
+  align-content: start;
+  gap: .65rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  padding: 1rem;
+}
+
+.approval-group h4, .approval-group p {
+  margin: 0;
+}
+
+#file-check-heading {
+  scroll-margin-top: 1rem;
+}

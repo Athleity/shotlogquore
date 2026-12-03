@@ -25,15 +25,21 @@ export function contract(deployment: Deployment) {
   return { address: deployment.address, abi: shotLogAbi } as const;
 }
 
-export async function keyStatus(account: Address, blockNumber?: bigint) {
+type ReadBlock = bigint | { blockHash: Hex; requireCanonical: true };
+
+function atBlock(block?: ReadBlock) {
+  return typeof block === "object" ? block : { blockNumber: block };
+}
+
+export async function keyStatus(account: Address, block?: ReadBlock) {
   const [registered, algorithm, pubkey, proven] = await client.readContract({
-    address: KEY_STATUS, abi: pqcAbi, functionName: "pqcKeyStatus", args: [account], blockNumber,
+    address: KEY_STATUS, abi: pqcAbi, functionName: "pqcKeyStatus", args: [account], ...atBlock(block),
   });
   return { registered, algorithm, pubkey, proven };
 }
 
-export function readRun(deployment: Deployment, id: bigint, blockNumber?: bigint) {
-  return client.readContract({ ...contract(deployment), functionName: "getRun", args: [id], blockNumber });
+export function readRun(deployment: Deployment, id: bigint, block?: ReadBlock) {
+  return client.readContract({ ...contract(deployment), functionName: "getRun", args: [id], ...atBlock(block) });
 }
 
 export function readPlan(deployment: Deployment, hash: Hex) {
@@ -95,8 +101,24 @@ export async function resolveRun(deployment: Deployment, locator: string) {
   return { id, run, transactionHash: event?.transactionHash ?? null };
 }
 
-export type HistoryCursor = { end: bigint; before?: bigint; snapshot: bigint };
+export type HistoryCursor = { before: bigint; snapshot: bigint };
 export type HistoryRow = { id: bigint; author: Address; outcome: number; block: bigint; agrees: number; disagrees: number };
+
+function readRuns(deployment: Deployment, ids: bigint[], snapshot: bigint) {
+  return Promise.all(ids.map(async (id) => ({ id, run: await readRun(deployment, id, snapshot) })));
+}
+
+export async function recentRuns(deployment: Deployment, limit = 5, snapshot?: bigint, before?: bigint) {
+  const block = snapshot ?? await client.getBlockNumber({ cacheTime: 0 });
+  const latest = await client.readContract({ ...contract(deployment), functionName: "nextRunId", blockNumber: block });
+  const first = before === undefined ? latest : before - 1n;
+  const ids: bigint[] = [];
+  for (let id = first; id > 0n && ids.length < limit; id--) ids.push(id);
+  const rows: HistoryRow[] = (await readRuns(deployment, ids, block)).map(({ id, run }) => ({
+    id, author: run.author, outcome: run.outcome, block: run.blockNumber, agrees: run.agrees, disagrees: run.disagrees,
+  }));
+  return { latest, snapshot: block, rows };
+}
 
 function chunkStart(end: bigint, floor: bigint) {
   const start = end - LOG_SPAN + 1n;
@@ -104,76 +126,55 @@ function chunkStart(end: bigint, floor: bigint) {
 }
 
 export async function historyPage(deployment: Deployment, cursor?: HistoryCursor, author?: Address, signal?: AbortSignal) {
-  const snapshot = cursor?.snapshot ?? await client.getBlockNumber();
-  const end = cursor?.end ?? snapshot;
-  const start = chunkStart(end, deployment.block);
-  if (end < start) return { rows: [] as HistoryRow[], next: null, start };
-
-  const events = await client.getLogs({
-    address: deployment.address, event: submitted, args: author ? { author } : undefined,
-    fromBlock: start, toBlock: end, strict: true,
-  });
-  const ordered = events.filter(({ args }) => cursor?.before === undefined || args.runId < cursor.before)
-    .sort((a, b) => a.args.runId > b.args.runId ? -1 : 1);
-  const page = ordered.slice(0, PAGE_SIZE);
-  const rows: HistoryRow[] = page.map(({ args, blockNumber }) => ({
-    id: args.runId, author: args.author, outcome: args.outcome, block: blockNumber, agrees: 0, disagrees: 0,
-  }));
-
-  if (rows.length) {
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    for (let from = rows[rows.length - 1].block; from <= snapshot; from += LOG_SPAN) {
-      signal?.throwIfAborted();
-      const to = from + LOG_SPAN - 1n;
-      const attestations = await client.getLogs({
-        address: deployment.address, event: attested, args: { runId: rows.map(({ id }) => id) },
-        fromBlock: from, toBlock: to < snapshot ? to : snapshot, strict: true,
-      });
-      for (const { args } of attestations) {
-        const row = byId.get(args.runId);
-        if (row && args.agrees) row.agrees++;
-        else if (row) row.disagrees++;
-      }
-    }
-  }
-
-  const last = rows[rows.length - 1];
-  const next: HistoryCursor | null = ordered.length > PAGE_SIZE && last
-    ? { end: last.block, before: last.id, snapshot }
-    : start > deployment.block ? { end: start - 1n, snapshot } : null;
-  return { rows, next, start };
+  signal?.throwIfAborted();
+  const { latest, snapshot, rows } = await recentRuns(deployment, PAGE_SIZE, cursor?.snapshot, cursor?.before);
+  signal?.throwIfAborted();
+  // Advance past the scanned IDs even when the author has no runs in this page.
+  const last = rows.at(-1);
+  const next = last && last.id > 1n ? { before: last.id, snapshot } : null;
+  const address = author?.toLowerCase();
+  return { rows: address ? rows.filter((row) => row.author.toLowerCase() === address) : rows,
+    cursor: cursor ?? { before: latest + 1n, snapshot }, next, start: last?.block ?? snapshot };
 }
 
 export async function authorLink(deployment: Deployment, id: bigint, author: Address, signal: AbortSignal) {
-  const snapshot = await client.getBlockNumber();
+  signal.throwIfAborted();
+  const snapshot = await client.getBlockNumber({ cacheTime: 0 });
+  signal.throwIfAborted();
+  const ledger = { ...contract(deployment), blockNumber: snapshot };
+  const [latest, actual] = await Promise.all([
+    client.readContract({ ...ledger, functionName: "nextRunId" }),
+    client.readContract({ ...ledger, functionName: "headOf", args: [author] }),
+  ]);
+  const address = author.toLowerCase();
   let head: Hex = zeroHash;
   let previous: bigint | null = null;
   let link: bigint | null = null;
   let found = false;
   let matches = true;
-  for (let from = deployment.block; from <= snapshot; from += LOG_SPAN) {
+  // The contract assigns every ID from 1 through nextRunId, even across empty block ranges.
+  const batchSize = BigInt(PAGE_SIZE);
+  for (let start = 1n; start <= latest; start += batchSize) {
     signal.throwIfAborted();
-    const to = from + LOG_SPAN - 1n;
-    const events = await client.getLogs({
-      address: deployment.address, event: submitted, args: { author }, fromBlock: from,
-      toBlock: to < snapshot ? to : snapshot, strict: true,
-    });
-    for (const { args } of events.sort((a, b) => a.args.runId < b.args.runId ? -1 : 1)) {
-      const computed = keccak256(encodeAbiParameters(
+    const ids: bigint[] = [];
+    for (let next = start; next <= latest && ids.length < PAGE_SIZE; next++) ids.push(next);
+    const runs = await readRuns(deployment, ids, snapshot);
+    signal.throwIfAborted();
+    for (const { id: runId, run } of runs) {
+      if (run.author.toLowerCase() !== address) continue;
+      if (run.prevHead !== head) matches = false;
+      if (runId === id) { link = previous; found = true; }
+      previous = runId;
+      head = keccak256(encodeAbiParameters(
         [{ type: "uint256" }, { type: "bytes32" }, { type: "bytes32" }, { type: "uint8" }, { type: "bytes32" }],
-        [args.runId, args.manifestHash, args.resultHash, args.outcome, args.prevHead],
+        [runId, run.manifestHash, run.resultHash, run.outcome, run.prevHead],
       ));
-      if (args.prevHead !== head || args.newHead !== computed) matches = false;
-      if (args.runId === id) { link = previous; found = true; }
-      previous = args.runId;
-      head = computed;
     }
   }
-  const actual = await client.readContract({ ...contract(deployment), functionName: "headOf", args: [author], blockNumber: snapshot });
   return { previous: link, verified: found && matches && head === actual };
 }
 
-export async function recentPlans(deployment: Deployment, author: Address, signal: AbortSignal) {
+export async function recentPlans(deployment: Deployment, author: Address | undefined, signal: AbortSignal) {
   const head = await client.getBlockNumber();
   const hashes: Hex[] = [];
   const recentFloor = head - 3n * LOG_SPAN;
@@ -182,10 +183,18 @@ export async function recentPlans(deployment: Deployment, author: Address, signa
     signal.throwIfAborted();
     const start = chunkStart(end, floor);
     const events = await client.getLogs({
-      address: deployment.address, event: planned, args: { author }, fromBlock: start, toBlock: end, strict: true,
+      address: deployment.address, event: planned, args: author ? { author } : undefined, fromBlock: start, toBlock: end, strict: true,
     });
     hashes.push(...events.reverse().map(({ args }) => args.planHash));
     end = start - 1n;
   }
   return hashes.slice(0, 8);
+}
+
+export async function attestationPage(deployment: Deployment, id: bigint, runBlock: bigint, through?: bigint) {
+  const end = through ?? await client.getBlockNumber({ cacheTime: 0 });
+  const start = chunkStart(end, runBlock);
+  const events = await client.getLogs({ address: deployment.address, event: attested, args: { runId: id },
+    fromBlock: start, toBlock: end, strict: true });
+  return { events: events.reverse(), next: start > runBlock ? start - 1n : null };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import threatModel from "../../docs/THREAT_MODEL.md?url";
 import { Readiness, WalletHelp } from "./components/Readiness";
 import { RunLookup } from "./components/RunLookup";
@@ -8,13 +8,55 @@ import { deployment, deploymentError } from "./lib/deployment";
 import { explain, type Issue } from "./lib/errors";
 import { connectQorex, type Wallet } from "./lib/qorex";
 import { History } from "./pages/History";
-import { Run } from "./pages/Run";
+import { PlanRecord } from "./pages/PlanRecord";
 import { Submit } from "./pages/Submit";
 
-const links = [{ href: "/submit", label: "Record" }, { href: "/history", label: "History" }, { href: "/about", label: "About" }];
+const Compare = lazy(() => import("./pages/Compare").then(({ Compare }) => ({ default: Compare })));
+const Dashboard = lazy(() => import("./pages/Dashboard").then(({ Dashboard }) => ({ default: Dashboard })));
+const Run = lazy(() => import("./pages/Run").then(({ Run }) => ({ default: Run })));
+const BellExample = lazy(() => import("./pages/BellExample").then(({ BellExample }) => ({ default: BellExample })));
+
+const links = [{ href: "/dashboard", label: "Dashboard" }, { href: "/submit", label: "Record" },
+  { href: "/history", label: "History" }, { href: "/verify", label: "Verify" }, { href: "/compare", label: "Compare" }];
 
 function currentPath() {
   return typeof window === "undefined" ? "/" : window.location.pathname.replace(/\/+$/, "") || "/";
+}
+
+function RouteContent({ path, children }: { path: string; children: ReactNode }) {
+  const previous = useRef(path);
+  useEffect(() => {
+    if (previous.current === path) return;
+    previous.current = path;
+    window.scrollTo(0, 0);
+    const main = document.getElementById("main-content");
+    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+  }, [path]);
+  return <>{children}</>;
+}
+
+function ShotLogPage({ path, wallet, connect, connecting }: { path: string; wallet: Wallet | null; connect: () => void; connecting: boolean }) {
+  switch (path) {
+    case "/": return <Home wallet={wallet} connect={connect} connecting={connecting} />;
+    case "/dashboard": return <Dashboard deployment={deployment} wallet={wallet} />;
+    case "/submit": return <Submit key={path} deployment={deployment} wallet={wallet} connect={connect} />;
+    case "/plan": return <Submit key={path} deployment={deployment} wallet={wallet} connect={connect} plan />;
+    case "/history": return <History deployment={deployment} />;
+    case "/compare": return <Compare deployment={deployment} />;
+    case "/verify": return <VerifyHome />;
+    case "/about": return <About />;
+    case "/examples/bell": return <BellExample />;
+    case "/wallet": return <main id="main-content" className="page page-wide">
+      <div className="page-heading"><h1>Wallet and network</h1><p>Review the selected Diana account, signing key and ShotLog transaction window.</p></div>
+      <Readiness wallet={wallet} deployment={deployment} connect={connect} connecting={connecting} />
+    </main>;
+  }
+  if (path.startsWith("/plan/")) return <PlanRecord key={path} deployment={deployment} fingerprint={path.slice(6)} />;
+  const verification = path.startsWith("/verify/");
+  if (verification || path.startsWith("/run/")) return <Run key={path} deployment={deployment}
+    locator={path.slice(verification ? 8 : 5)} wallet={wallet} connect={connect} verification={verification} />;
+  return <main id="main-content" className="page"><div className="page-heading"><h1>Page not found</h1>
+    <Link className="button secondary" href="/">Return home</Link></div></main>;
 }
 
 export function App() {
@@ -23,7 +65,6 @@ export function App() {
   const [connecting, setConnecting] = useState(false);
   const [issue, setIssue] = useState<Issue | null>(null);
   const connectingNow = useRef(false);
-  const previousPath = useRef(path);
 
   useEffect(() => {
     const onNavigate = () => setPath(currentPath());
@@ -32,11 +73,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (previousPath.current === path) return;
-    previousPath.current = path;
-    window.scrollTo(0, 0);
-    const main = document.getElementById("main-content");
-    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+    const title = links.find(({ href }) => href === path)?.label ??
+      (path.startsWith("/run/") ? "Run record" : path.startsWith("/verify/") ? "Verification" :
+        path.startsWith("/plan") ? "Plan commitment" : path === "/wallet" ? "Wallet" : path === "/about" ? "Help" :
+          path === "/examples/bell" ? "Bell-state simulator" : path === "/" ? "" : "Page not found");
+    document.title = title ? `${title} | ShotLog` : "ShotLog";
   }, [path]);
 
   useEffect(() => {
@@ -65,7 +106,7 @@ export function App() {
     finally { setConnecting(false); connectingNow.current = false; }
   }, []);
 
-  const active = path.startsWith("/run/") ? "/history" : path === "/plan" ? "/submit" : path;
+  const active = path.startsWith("/run/") ? "/history" : path.startsWith("/verify/") ? "/verify" : path === "/plan" ? "/submit" : path;
   return <div className="app-shell">
     <a href="#main-content" className="skip-link">Skip to content</a>
     <header className="site-header">
@@ -75,11 +116,12 @@ export function App() {
           {links.map(({ href, label }) => <Link key={href} href={href} aria-current={active === href ? "page" : undefined}>{label}</Link>)}
         </nav>
         <div className="header-tools">
-          <span className="network-label"><span aria-hidden="true" />Diana testnet</span>
+          <Link className="network-label" href="/wallet">Diana testnet</Link>
           {wallet ? <details className="wallet-menu"><summary title={wallet.address}><span className="wallet-connected-dot" aria-hidden="true" />{short(wallet.address)}</summary>
             <div className="wallet-popover">
               <p className="caption">Connected with QoreX</p>
               <Fingerprint value={wallet.address} label="EVM account" /><Fingerprint value={wallet.qorAddress} label="QoreX account" />
+              <Link href="/wallet">Wallet readiness</Link>
               <button className="text-button" type="button" onClick={() => { setWallet(null); setIssue(null); }}>Disconnect</button>
             </div>
           </details> : <button type="button" className="button secondary connect-button" onClick={() => void connect()} disabled={connecting}>
@@ -89,14 +131,13 @@ export function App() {
       </div>
     </header>
     {issue && <aside className="page wallet-notice" aria-label="Wallet connection"><IssueView issue={issue} /><WalletHelp /></aside>}
-    {path === "/" ? <Home wallet={wallet} connect={connect} connecting={connecting} /> :
-      path === "/submit" || path === "/plan" ? <Submit key={path} deployment={deployment} wallet={wallet} connect={connect} plan={path === "/plan"} /> :
-      path === "/history" ? <History deployment={deployment} /> :
-      path === "/about" ? <About /> :
-      path.startsWith("/run/") ? <Run key={path} deployment={deployment} locator={path.slice(5)} wallet={wallet} connect={connect} /> :
-      <main id="main-content" className="page"><div className="page-heading"><h1>Page not found</h1><Link className="button secondary" href="/">Return home</Link></div></main>}
+    <Suspense fallback={<main id="main-content" className="page"><p role="status">Loading page…</p></main>}>
+      <RouteContent path={path}>
+        <ShotLogPage path={path} wallet={wallet} connect={connect} connecting={connecting} />
+      </RouteContent>
+    </Suspense>
     <footer className="site-footer"><div className="footer-inner">
-      <span>ShotLog on QoreChain diana</span><div><Link href="/about">About the ledger</Link><External href={EXPLORER}>QoreChain Explorer</External></div>
+      <span>ShotLog on QoreChain Diana</span><div><Link href="/about">About and help</Link><Link href="/wallet">Wallet</Link><External href={EXPLORER}>QoreChain Explorer</External></div>
     </div></footer>
   </div>;
 }
@@ -105,25 +146,51 @@ function Home({ wallet, connect, connecting }: { wallet: Wallet | null; connect:
   return <main id="main-content" className="page home-page">
     <div className="home-layout">
       <div className="hero">
-        <p className="eyebrow">Quantum experiment ledger</p>
         <h1>ShotLog</h1>
-        <p className="hero-lead">An on-chain record for quantum experiments and their replications.</p>
-        <p className="hero-detail">Sign a fingerprint with ML-DSA-87, check the shared files, and record an independent replication.</p>
-        <div className="actions hero-actions"><Link className="button primary" href="/submit">Record a run <span aria-hidden="true">→</span></Link>
-          <Link className="button secondary" href="/history">Browse history</Link></div>
+        <p className="hero-lead">A public ledger for quantum experiments.</p>
+        <p className="hero-detail">Sign experiment fingerprints with ML-DSA-87, verify shared files, and record independent replications on Diana.</p>
+        <div className="actions hero-actions"><Link className="button primary" href="/submit">Record a run</Link>
+          <Link className="button secondary" href="/verify">Verify a record</Link></div>
         <div className="ledger-status">
           <span className="ledger-mark" aria-hidden="true"><i /><i /><i /></span>
           {deploymentError ? <p role="status">{deploymentError}</p> : deployment && <div><p>ShotLog contract on diana</p><Fingerprint value={deployment.address} label="contract address" /></div>}
         </div>
       </div>
-      <Readiness wallet={wallet} deployment={deployment} connect={connect} connecting={connecting} />
+      <figure className="ledger-preview">
+        <figcaption>
+          <span className="caption">Illustrative photo by <External href="https://commons.wikimedia.org/wiki/File:IBM_Q_system_(Fraunhofer_2).jpg">IBM Research</External> · <External href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</External> · resized and cropped</span>
+          <Link href="/run/1">Inspect Diana Run 1</Link>
+        </figcaption>
+        <Link className="ledger-preview-link" href="/run/1" aria-label="Explore Diana Run 1">
+          <img src="/ibm-quantum-system-one.webp" width="1920" height="1332" fetchPriority="high" alt="IBM Quantum System One inside its illuminated glass enclosure" />
+          <span className="ledger-preview-overlay" aria-hidden="true">Explore Diana Run 1 <span>→</span></span>
+        </Link>
+        <p className="caption">Explore a verified experiment record on QoreChain Diana.</p>
+      </figure>
     </div>
     <section className="panel home-lookup" aria-labelledby="lookup-heading">
       <div className="panel-body"><div><h2 id="lookup-heading">Find a run</h2><p>Open a ledger record to inspect fingerprints, check files, or attest.</p></div><RunLookup /></div>
     </section>
-    <section className="home-notes" aria-label="What ShotLog records">
-      <div><h2>Files stay with you</h2><p>ShotLog fingerprints circuit and counts files in your browser. Share the files and manifest with reviewers directly.</p></div>
-      <div><h2>Replications have a record</h2><p>Another account can sign an agreement or disagreement and attach its own result fingerprint.</p></div>
+    <div className="home-support">
+      <div className="home-notes">
+        <div><h2>Evidence stays inspectable</h2><p>Circuit and counts files stay in your browser. Reviewers reconstruct the fingerprints from files you share directly.</p></div>
+        <div><h2>History includes attestations</h2><p>A separate account can record an agreement or disagreement with its own result fingerprint.</p><Link href="/dashboard">Open the research dashboard</Link></div>
+      </div>
+      <Readiness wallet={wallet} deployment={deployment} connect={connect} connecting={connecting} />
+    </div>
+  </main>;
+}
+
+function VerifyHome() {
+  return <main id="main-content" className="page page-wide">
+    <div className="page-heading"><h1>Verify a record</h1><p>Check the Diana signature and match the shared files against the recorded fingerprints.</p></div>
+    <section className="panel verify-lookup" aria-labelledby="verification-lookup-title">
+      <div className="panel-heading"><h2 id="verification-lookup-title">Find the evidence</h2></div>
+      <div className="panel-body"><RunLookup verification /></div>
+      <div className="verify-example">
+        <p className="caption">A wallet is optional for public verification.</p>
+        <Link href="/verify/1">Open the evidence for Run 1</Link>
+      </div>
     </section>
   </main>;
 }
@@ -146,8 +213,9 @@ function About() {
         <div className="panel-body reading">
           <p>The circuit, counts and manifest files are processed locally. Share those files separately so another researcher can compare their fingerprints with the ledger.</p>
           <p>The sampling comparison uses measured counts and shows the 99% bound and pooled chi-square p-value. The replicator makes the final choice.</p>
+          <p><Link href="/examples/bell">Reproduce the local Bell-state simulation</Link></p>
           <p><External href={threatModel}>ShotLog threat model</External></p>
-          <p>Audit reports are pending.</p>
+          <p><External href="https://github.com/AyushPaul26/shotlogquore/blob/shotlog-release/docs/SECURITY_REVIEW.md">Release security review</External></p>
         </div>
       </section>
     </div>

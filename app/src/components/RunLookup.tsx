@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { validRunLocator } from "../lib/chain";
 import { navigate } from "./Ui";
 
-export function RunLookup() {
+export function RunLookup({ verification = false }: { verification?: boolean }) {
   const [locator, setLocator] = useState("");
   const [invalid, setInvalid] = useState(false);
   const input = useId();
@@ -13,7 +13,7 @@ export function RunLookup() {
     const value = locator.trim().toLowerCase();
     if (!validRunLocator(value)) { setInvalid(true); return; }
     setInvalid(false);
-    navigate(`/run/${value}`);
+    navigate(`/${verification ? "verify" : "run"}/${value}`);
   }
 
   return <form className="lookup-form" onSubmit={lookUp} noValidate>
@@ -21,7 +21,7 @@ export function RunLookup() {
     <div className="inline-form"><input id={input} className="mono" value={locator} autoComplete="off" spellCheck={false}
       aria-invalid={invalid || undefined} aria-describedby={invalid ? help : undefined}
       onChange={(event) => { setLocator(event.target.value); setInvalid(false); }} />
-    <button type="submit" className="button secondary">Look up <span aria-hidden="true">→</span></button></div>
+    <button type="submit" className={verification ? "button primary" : "button secondary"}>{verification ? "Check evidence" : "Look up"}</button></div>
     {invalid && <p id={help} className="input-error" role="alert">Enter a positive run ID or a full EVM transaction hash.</p>}
   </form>;
 }

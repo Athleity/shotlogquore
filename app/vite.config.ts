@@ -4,5 +4,5 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
-  server: { fs: { allow: ["./", "../deployments", "../docs/THREAT_MODEL.md"].map((path) => fileURLToPath(new URL(path, import.meta.url))) } },
+  server: { fs: { allow: ["./", "../deployments", "../docs/THREAT_MODEL.md", "../examples/bell-state"].map((path) => fileURLToPath(new URL(path, import.meta.url))) } },
 });

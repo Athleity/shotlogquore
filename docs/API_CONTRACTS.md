@@ -46,7 +46,8 @@ Rules:
 - Scope flags: `--native-only`, and `--allowed-targets 0x..,0x..` (up to 16, refuses contract creation).
 - Reads, `eth_call` and gas estimation need no window.
 - The window reference lists code `26` for no usable window or registered key, `27` for exhausted or out-of-scope EVM sends, and `28` for invalid opening requests. Confirm the exact JSON-RPC and native error strings in T-02 and T-15. [Window reference](https://docs.qorechain.io/developer-guide/evm-window-reference/).
-- Manage explicit windows through the CLI, QoreX or an operator-owned SDK script. The QoreX dApp bridge refuses explicit open and close messages from sites. Use the CLI or operator script for a custom `allowed_targets` list. [Window reference](https://docs.qorechain.io/developer-guide/evm-window-reference/), [QoreX dApp integration guide](https://docs.qorechain.io/qorex/dapp-integration/).
+- The QoreX EIP-1193 dApp integration (extension 0.4.6) opens a per-transaction authorisation window during approval when no existing window covers the requested EVM transaction. The wallet limits the window to the transaction's called contracts where supported and warns if it would admit any contract. A dApp should submit the exact `eth_sendTransaction` request and let QoreX present this approval; it must not require a pre-opened window. [QoreX dApp integration guide](https://docs.qorechain.io/qorex/dapp-integration/).
+- Sites cannot request explicit window-open or window-close messages. A user or operator can configure a standing window through QoreX's own screens or operator tooling. A manually opened window defaults to QOR transfers only, so it does not automatically authorise contract calls.
 
 ## Other REST reads
 
@@ -100,14 +101,7 @@ const sig = await q.signArbitrary("qorechain-diana", bech32Address, data);
 
 - The project pins Solidity 0.8.24 in `foundry.toml`. Use the diana EVM endpoint with `--rpc-url`.
 - Sign replay-protected EVM transactions for chain ID `9800`. The documented refusal for an unprotected transaction is `only replay-protected (EIP-155) Ethereum transactions are accepted`. Record the actual diana response in the spike before treating its exact wording as observed. The ShotLog constructor separately takes the Cosmos chain ID string `"qorechain-diana"`. [Deployment guide](https://docs.qorechain.io/getting-started/deploy-in-5-minutes/).
-- Keep keys out of committed files. Use `--private-key $KEY` from the environment, never a literal.
-
-```bash
-forge build
-forge create --rpc-url $EVM_RPC --private-key $DEPLOYER_KEY contracts/ShotLog.sol:ShotLog --constructor-args "qorechain-diana"
-```
-
-Adjust the path to the real layout. The command pattern comes from the docs.
+- `scripts/Deploy.s.sol` checks the public `SHOTLOG_EXPECTED_DEPLOYER` address against the Foundry sender. Select the encrypted keystore with `--account` and supply the matching address with `--sender`. Use the deployment procedure in [HANDOFF.md](../HANDOFF.md).
 
 ## Kits we use
 

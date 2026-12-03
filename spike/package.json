@@ -9,6 +9,11 @@
   "dependencies": {
     "@qorechain/evm": "0.14.0",
     "@qorechain/pqc": "0.2.3",
-    "viem": "2.53.1"
+    "viem": "2.54.2"
+  },
+  "overrides": {
+    "viem": {
+      "ws": "8.23.0"
+    }
   }
 }

@@ -1,0 +1,38 @@
+{
+  "backend": {
+    "kind": "simulator",
+    "name": "Local Bell state-vector",
+    "provider": "ShotLog"
+  },
+  "digestEncoding": "UTF-8 with LF line endings",
+  "files": {
+    "circuit": {
+      "path": "circuit.qasm",
+      "sha256": "26594a7df50cc16b354391a5cdac02f56725bc1b0688c7f4c47ebce3b34e2773"
+    },
+    "counts": {
+      "path": "counts.json",
+      "sha256": "64b098611839e61bafe04471a79bc3ef4f22cd91420b9bb272ad541f96e3be6d"
+    },
+    "simulator": {
+      "path": "simulate.py",
+      "sha256": "aec84a65ea04c429d817e6456d76161f63d32797f16311e6971f5f7dd9ed10fb"
+    }
+  },
+  "measurementBitOrder": [
+    "c[1]",
+    "c[0]"
+  ],
+  "runtime": {
+    "implementation": "CPython",
+    "version": "3.12.10"
+  },
+  "sampler": "Python random.Random.random with inverse-CDF sampling",
+  "seed": 20261202,
+  "shots": 2048,
+  "software": {
+    "name": "ShotLog Bell simulator",
+    "version": "1.0.0"
+  },
+  "version": "shotlog-local-simulator-1"
+}

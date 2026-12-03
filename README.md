@@ -1,43 +1,193 @@
 # ShotLog
 
-ShotLog is a ledger for signed quantum experiment records on QoreChain diana. Researchers fingerprint their circuit, result and manifest files in the browser. The contract verifies the author's ML-DSA-87 signature against the key registered on chain. It records completed, failed and aborted runs, prior plan commitments, and independent attestations.
+**Signed, inspectable records for quantum experiments on QoreChain Diana.**
 
-A record proves that the registered key signed the fingerprint and the contract accepted it at a specific block and time. Hardware and results are claims by the author. The hash chain tracks submitted runs. Runs never submitted leave no trace.
+ShotLog records cryptographic fingerprints of experiment files and the settings used to produce them. An author signs a run with a registered ML-DSA-87 key. The ShotLog contract checks that signature on QoreChain Diana and adds the accepted record to the author's on-chain history. Other researchers can inspect the record, check shared files against its fingerprints, and submit an independent attestation.
 
-## Build and open the app
+- **Live Diana testnet app:** [shotlog-diana.vercel.app](https://shotlog-diana.vercel.app/)
+- **Source code:** [AyushPaul26/shotlogquore](https://github.com/AyushPaul26/shotlogquore)
+- **Contract:** 0x810fcc10de0171ae0c4277c7233375a67258f389
+- **Network:** QoreChain Diana testnet, EVM chain ID 9800
+- **Deployment:** block 11111003 · [creation transaction](https://explore.qore.network/tx/0x8f845599e7d152608d28152dbf81559aa12f876e67a86f7548cdf14b05fefe9c)
 
-Use Node.js `24.11.1` and Foundry `1.10.1`. Run these commands from the project root.
+## What a ShotLog record means
 
-```sh
-forge build
-npm --prefix app ci
-npm --prefix app run sync:abi
-npm --prefix app run build
-npm --prefix app run dev
-```
+A confirmed record establishes that:
 
-Open [the local app](http://localhost:5173). On Windows PowerShell, use `npm.cmd` if the `npm` script is blocked. The static bundle is in `app/dist/`. When hosting it, serve `index.html` for `/submit`, `/plan`, `/history`, `/about` and `/run/*`. QoreX on a phone requires the hosted HTTPS address.
+1. The account's registered ML-DSA-87 key signed the fingerprinted submission message.
+2. The ShotLog contract accepted the submission on Diana.
+3. The record was included in a specific block and linked into that author's submission history.
 
-Before a diana deployment is recorded, users can still make and download a plan or run manifest. Ledger reads and writes become available after the reviewer records the deployment and rebuilds. [Deployment and review handoff](HANDOFF.md).
+A fingerprint is a compact integrity check. It lets another person compare a file with the exact bytes represented by the record.
 
-## Use ShotLog
+A record **does not** prove that an experiment ran on the claimed hardware, that the submitted results are scientifically correct, or that the author disclosed every run. The files are shared off chain; ShotLog stores fingerprints and structured record data, not the experiment files themselves. Independent reproduction and attestation provide additional evidence, but an attestation is still a signed statement by another account.
 
-1. Connect QoreX on diana with a funded coin-60 account and a registered ML-DSA-87 key with proof of possession. In the extension, tap the version seven times to enable Developer mode. Choose **Switch to testnet (diana)**. In the phone app, choose **Use testnet (developers)** in Settings after enabling Developer mode. [Extension guide](https://docs.qorechain.io/qorex/browser-extension/).
-2. Open **Record**, select the circuit and result files, fill in the run settings, and review the fingerprints. **Commit a plan** timestamps the circuit and planned settings for use in a later block.
-3. Download the manifest and review the exact signing message. Sign in QoreX, then send after local verification. The approval should list only the ShotLog contract as a permitted window target. [QoreX dApp guide](https://docs.qorechain.io/qorex/dapp-integration/).
-4. Open a run by ID or transaction hash. Check the shared manifest, circuit and result files against the recorded fingerprints. A replicator can compare two measured counts files and choose an agreement verdict. The browser keeps circuit and counts files local.
+## Explore the deployment
 
-## Project references
+| Page | What to do |
+|---|---|
+| [Dashboard](https://shotlog-diana.vercel.app/dashboard) | Check the Diana connection, recorded runs and plan commitments. |
+| [Record](https://shotlog-diana.vercel.app/submit) | Fingerprint the circuit, result file and manifest; review and sign a new run. |
+| [History](https://shotlog-diana.vercel.app/history) | Browse submitted runs and filter by author. |
+| [Verify](https://shotlog-diana.vercel.app/verify) | Look up a run by ID or transaction hash and check shared evidence. |
+| [Compare](https://shotlog-diana.vercel.app/compare) | Compare two result files and inspect the statistical comparison. |
+| [Wallet](https://shotlog-diana.vercel.app/wallet) | Check the connected QoreX account, key registration, proof of possession and balance. |
+| [About and help](https://shotlog-diana.vercel.app/about) | Read the user-facing explanation and limitations. |
+
+The repository's [Diana evidence log](docs/evidence/README.md) links to the deployment and historical run verification details.
+
+## How a run is recorded
+
+1. **Prepare the evidence.** Select a UTF-8 circuit file and a result file. The app supports measured counts, probabilities and error-log evidence, subject to the validation and size limits described in the [architecture](docs/ARCHITECTURE.md).
+2. **Describe the execution.** Record the provider, backend, execution type, shots, software and version, and any available compilation, calibration or job details. The manifest records whether each item was supplied by a provider, captured by the application, derived, unavailable or not applicable.
+3. **Review the fingerprints.** The browser canonicalizes the files and manifest, displays the resulting fingerprints and shows the manifest that will be shared. The files stay in the browser; the app does not upload them to a ShotLog server.
+4. **Sign with QoreX.** The author signs the prepared message using the registered ML-DSA-87 key. The app checks the signature locally before presenting the EVM transaction.
+5. **Review and approve the transaction.** The browser submits the exact reviewed, zero-value ShotLog transaction through QoreX's EIP-1193 provider. QoreX handles the wallet approval and, when needed, can request transaction-specific EVM authorization. Check the Diana network, account, ShotLog contract, transaction details and maximum fee in the wallet. Decline an unexpected or broader scope.
+6. **Verify the receipt.** After confirmation, the app checks the receipt, the RunSubmitted event and the mined transaction against the reviewed request. The run can then be opened by its ID or transaction hash.
+
+The updated browser transaction path is covered by automated tests. A live approval and receipt test with the installed QoreX wallet is still required; passing CI alone does not establish that the wallet flow works on a user's device. Do not open a manual Any Contract window to work around a failed approval.
+
+## Plans, history and replication
+
+### Plan commitments
+
+An author can commit a fingerprint of the circuit and planned execution settings before submitting a run. A later submission can reference that commitment. The app checks that the commitment belongs to the author and was recorded in an earlier block, and checks the plan projection against the supplied manifest.
+
+The deployed Diana v1 contract has one global commitment slot per plan fingerprint. Identical plans therefore cannot be independently committed by multiple authors under the current v1 design. The proposed v2 change is documented separately in [Plan commitments](docs/PLAN_COMMITMENTS.md); it is not part of the deployed contract.
+
+### Author history
+
+Each accepted run extends that author's hash-linked history. The app checks the previous-head relationship and compares the reconstructed history with the contract's recorded author head. This makes changes to the accepted sequence detectable; it cannot reveal runs that were never submitted.
+
+### Independent attestations
+
+A different account can compare a replica result with the published result and submit a signed agree or disagree attestation. The app provides statistical context for count comparisons, but the attester chooses the verdict. An attestation proves that the account signed that verdict; it does not prove that an independent experiment took place.
+
+## Connect QoreX to Diana
+
+ShotLog writes require a funded EVM account on Diana with a registered ML-DSA-87 key and proof of possession.
+
+- **Browser extension:** install [QoreX](https://docs.qorechain.io/qorex/browser-extension/). In the extension, tap the version number at the bottom of the popup seven times to enable Developer mode, then select **Switch to testnet (diana)**.
+- **QoreX phone app:** enable Developer mode and select **Use testnet (developers)** in Settings. Open the public HTTPS ShotLog page in the QoreX in-app browser.
+- **Account:** use a funded coin-60 account whose EVM address matches the account used for ML-DSA-87 signing. Confirm registration and proof of possession in the Wallet page.
+
+See the [QoreX dApp integration guide](https://docs.qorechain.io/qorex/dapp-integration/) and the [QoreX browser extension guide](https://docs.qorechain.io/qorex/browser-extension/). Never share a recovery phrase or private key with the application or another person.
+
+QoreX may show more than one approval prompt. Review every prompt separately. The application should request the specific ShotLog transaction; do not approve an unexpected contract, unrestricted target list or different fee.
+
+## Run the project locally
+
+### Prerequisites
+
+The versions used by the repository's CI checks are:
+
+| Tool | Version |
+|---|---|
+| Node.js | 24.11.1 |
+| Foundry | 1.10.1 |
+| Solidity compiler | 0.8.24 |
+| Python | 3.12.10 for the Bell-state example only |
+
+Install Node.js and Foundry before building. Python is not required to run the web app.
+
+### Install and build
+
+Run these commands from the repository root:
+
+    forge build
+    npm --prefix app ci
+    npm --prefix app run sync:abi
+    npm --prefix app test
+    npm --prefix app run build
+
+The ABI synchronization step reads the Foundry artifact produced by forge build and updates the TypeScript ABI file used by the app. Run it after changing the Solidity contract or its ABI. For an ordinary frontend-only change, installing dependencies and building the app is sufficient.
+
+### Start the development server
+
+    npm --prefix app run dev
+
+Vite prints the local address, normally http://localhost:5173. The app is a static React application; chain reads and writes go directly to the configured QoreChain endpoints and the connected QoreX wallet. There is no ShotLog application server or project database.
+
+### Run the test suites
+
+    forge test
+    forge test --root spike
+    npm --prefix app test
+
+The frontend suite uses Vitest. The Solidity suites use Foundry. The spike suite contains integration probes and fixtures for QoreChain behavior. A passing local test suite does not replace a live wallet test on Diana.
+
+### Build for Vercel
+
+The Vite application lives in the app directory. The Vercel configuration in app/vercel.json supplies the security headers and single-page-app route rewrite. For a deployment configured with app as its project root, use the Vite build output in dist and the build command:
+
+    npm run build
+
+Keep the deployment record in deployments/testnet.json in sync with the contract that the app is intended to read. Do not replace a production deployment until a Preview build has been checked, including wallet connection and transaction approval.
+
+## Example evidence
+
+There are two different example sets in this repository. Do not confuse them:
+
+- **Published Run 1 demo files:** the root-level Hadamard QASM, counts and manifest are integrity-check examples. The counts were generated by a custom Node.js 50/50 sampler; they were not produced by quantum hardware or by the Bell-state simulator. The public record is [Run 1](https://shotlog-diana.vercel.app/run/1).
+- **Bell-state simulator:** [examples/bell-state](examples/bell-state/README.md) contains a local two-qubit state-vector simulator, a seeded 2,048-shot result, a manifest and file-level provenance. It is a separate, reproducible software simulation—not a hardware execution.
+
+See [Public verification of Diana Runs 1 and 2](docs/evidence/public-run-verification.md) for receipt and signature details.
+
+## Repository guide
+
+| Location | Purpose |
+|---|---|
+| contracts/ | ShotLog Solidity contract and PQC interface. |
+| test/ and spike/ | Foundry contract tests, mocks and QoreChain integration probes. |
+| scripts/ | Foundry deployment scripts. |
+| app/src/ | React interface, wallet integration, canonicalization, signing and chain reads. |
+| app/scripts/ | ABI synchronization, deployment recording and local operator commands. |
+| deployments/ | Diana deployment address, block, transaction and compiler settings. |
+| examples/bell-state/ | Reproducible local Bell-state simulation and artifacts. |
+| docs/evidence/ | Historical chain evidence and verification reports. |
+| docs/ | Product, architecture, contract, API, threat-model, audit and release documentation. |
+
+### Further documentation
 
 - [Product requirements](docs/PRD.md)
-- [Contract ABI and signing format](docs/CONTRACT_SPEC.md)
-- [Architecture and canonical file format](docs/ARCHITECTURE.md)
-- [Diana evidence](docs/evidence/README.md)
+- [Application specification](docs/APP_SPEC.md)
+- [Architecture and file formats](docs/ARCHITECTURE.md)
+- [Contract specification](docs/CONTRACT_SPEC.md)
+- [Diana API and QoreX integration notes](docs/API_CONTRACTS.md)
+- [Plan commitment design](docs/PLAN_COMMITMENTS.md)
 - [Threat model](docs/THREAT_MODEL.md)
-- [Reviewer handoff](HANDOFF.md)
+- [Security review](docs/SECURITY_REVIEW.md)
+- [Release checklist](docs/RELEASE_CHECKLIST.md)
+- [Master audit and remaining work](docs/MASTER_AUDIT.md)
+- [Operator and reviewer handoff](HANDOFF.md)
+- [On-chain evidence index](docs/evidence/README.md)
 
-## Credits
+## Credits and license
 
-- The React and Vite entry point and TypeScript configuration were adapted from the `fullstack-web` template in `create-qorechain-dapp@0.14.0`. [QoreChain scaffolder](https://docs.qorechain.io/developer-tools/scaffolders-and-cli/).
-- ShotLog uses `@qorechain/evm` for address conversion, `@qorechain/pqc` for local ML-DSA-87 verification, `@qorechain/qorex-types` for wallet discovery and capabilities, and `@qorechain/sdk` for operator window reads. [QoreChain kits](https://build.qorechain.io/kits).
-- viem provides typed ABI encoding and EVM calls. React, Vite and TypeScript build the static app. tsx runs the TypeScript operator commands.
+The frontend structure and TypeScript configuration were adapted from the fullstack-web template in QoreChain's create-qorechain-dapp 0.14.0 scaffold. The project uses QoreChain's SDK, EVM helpers, QoreX provider types and PQC package, alongside React, Vite, TypeScript, viem and Foundry. Package versions are recorded in the app dependency manifests.
+
+ShotLog is distributed under the [MIT License](LICENSE).
+
+
+## IBM Quantum hardware — Joint-Loss V5
+
+The research batch used **IBM Quantum / `ibm_kingston`**, execution type **Quantum hardware**, stage `p3_full`, 19 measured bits and 32,768 shots per job. The four individual jobs are:
+
+| Configuration | Round | IBM job ID | Unique outcomes | Count-file SHA-256 |
+|---|---:|---|---:|---|
+| Plain (DD/twirling off) | 0 | `dc4iqk6q4uuc73a8ugjg` | 5,359 | `bbb1efdee5620fbd0a72c6f5bfafca5c2c45355e85c617d88d64e7e433939048` |
+| Plain (DD/twirling off) | 1 | `dc4isduq4uuc73a8uisg` | 5,328 | `5fa9b21598a00bf606ef0fdc7be1dff5d689e39da4c8929829a3935ecbff13ce` |
+| DD + twirling (XpXm DD, gate/measurement twirling on) | 0 | `dc4iraqnj2vs73dk7ejg` | 14,977 | `c1f46137d1db6b1b5a88b45c3f767c5f1d0f661b0d62825e1fcb581e158fddc4` |
+| DD + twirling (XpXm DD, gate/measurement twirling on) | 1 | `dc4it42nj2vs73dk7h00` | 14,844 | `68b20c5b2da64d21e2805c07bec40aab38e12871294f70cdad5504e021d0ae06` |
+
+Each individual count file was checked against its SHA-256 and sums to 32,768 over 19-bit keys. The V5 notebook reports 12.0 QPU seconds per job and a P3 transpilation summary of 386 two-qubit gates/depth 836. These are not exact per-job transpiled circuit reports.
+
+**Scientific pooled criteria** (two rounds/65,536 shots per configuration; not individual-job verdicts): Plain C1 fail, C2 fail, C3 fail, C4 pass, C5 budget pass. DD + twirling C1 pass, C2 fail, C3 fail, C4 pass, C5 budget pass.
+
+**Provenance limits:** exact executed ISA/QASM per-job circuits, exact SDK patch versions, per-job timestamps, physical layout/routing and calibration snapshots were not retained. The ShotLog circuit artifact is a logical pre-transpilation gate list, not the exact executed circuit. IBM completion was visually confirmed from supplied Workloads pages; API job retrieval was unavailable. A ShotLog signature proves what was submitted, not IBM provenance or scientific correctness.
+
+**ShotLog submissions:** Job 1 is confirmed as [Run 4](https://explore.qore.network/tx/0x4a1e89351fc72d2a999cba21bddc027c3e781d7ea97f7517dcf743ca735dd82f). Job 2 is confirmed as [Run 5](https://explore.qore.network/tx/0xce830ff543d75d2aceb9fcbfe6722e2f8643ea09547c9661bfe1aecbf19ee210), but its result hash matched while its manifest fingerprint differed from the prepared manifest; this remains unresolved. Jobs 3 and 4 have not yet been submitted. Do not resubmit Job 2.
+
+For all four IBM jobs, the four-choice form selection is **Quantum hardware** (`hardware`), with provider `IBM Quantum`, backend `ibm_kingston`, SDK label `Qiskit / qiskit-ibm-runtime SamplerV2`, version placeholder `not recorded in retained execution artifact`, optimization level 3, and Calibration association Unavailable. Do not upload pooled counts as individual jobs.
+
+See [full IBM V5 evidence report](docs/evidence/ibm-jointloss-v5.md).
