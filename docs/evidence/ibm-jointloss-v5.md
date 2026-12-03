@@ -62,3 +62,8 @@ IBM completion status was visually confirmed from user-supplied IBM Quantum Work
 4. If exact circuit provenance is required, retrieve original IBM job inputs/circuit artifacts from the authorized IBM account. Do not reconstruct a logical circuit and label it executed ISA.
 5. For each ShotLog run, compare circuit/result/manifest fingerprints before signing, then preserve transaction, block, run ID and event.
 6. Obtain an independent hardware/software rerun and attestation before claiming independent reproducibility.
+
+
+## Public artifact availability
+
+This repository publishes the evidence summary, job identifiers and individual-file SHA-256 values. The four raw IBM counts JSON files, the four prepared ShotLog manifest JSON files and `p3_full-logical-source.json` are not currently present in this repository; they remain in the prepared research evidence workspace. Do not claim that reviewers can download or independently reproduce the local file checks from GitHub until those original artifacts are added unchanged.
