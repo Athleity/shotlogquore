@@ -11,13 +11,7 @@ ShotLog records cryptographic fingerprints of experiment files and the settings 
 - **Deployment:** block 11111003 · [creation transaction](https://explore.qore.network/tx/0x8f845599e7d152608d28152dbf81559aa12f876e67a86f7548cdf14b05fefe9c)
 
 
-<p align="center">
-  <img src="docs/images/shotlog-homepage-dark.svg" alt="ShotLog homepage in a dark navy and blue theme, showing the real homepage content and sections" width="100%" />
-</p>
 
-<p align="center">
-  <sub>ShotLog homepage · dark blue theme</sub>
-</p>
 
 ## What a ShotLog record means
 
