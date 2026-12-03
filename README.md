@@ -12,11 +12,11 @@ ShotLog records cryptographic fingerprints of experiment files and the settings 
 
 
 <p align="center">
-  <img src="app/public/ibm-quantum-system-one.webp" alt="Illustrative photo of IBM Quantum System One, used on the ShotLog homepage" width="100%" />
+  <img src="app/public/shotlog-run-preview.png" alt="ShotLog web application preview showing a Diana ledger record and its verification details" width="100%" />
 </p>
 
 <p align="center">
-  <sub>Illustrative IBM Quantum System One photo · <a href="https://commons.wikimedia.org/wiki/File:IBM_Q_system_(Fraunhofer_2).jpg">IBM Research</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></sub>
+  <sub>ShotLog web application preview · Diana ledger record</sub>
 </p>
 
 ## What a ShotLog record means
