@@ -23,7 +23,7 @@ The 2 December 2026 work continued from `fa3f479ebbf568eaaf91cd2b9e49ee540df8625
 | Accessibility | PASS | Targeted keyboard, contrast and semantic browser checks passed. [Accessibility audit](ACCESSIBILITY_AUDIT.md). | Full assistive-technology, touch and zoom acceptance is NOT TESTED. |
 | Production performance and operations | NOT TESTED | [Performance audit](PERFORMANCE_AUDIT.md), [production PRD](PRODUCTION_PRD.md) | Collect production field data, validate alerts and exercise the recovery runbook. |
 | Code quality and final regression | PASS | Clean dependency installs, local builds and full suites passed. [Complete product audit](COMPLETE_PRODUCT_AUDIT.md). | Review the locked GitHub build and maintain recorded test evidence. |
-| Release documentation | PASS | [Production PRD](PRODUCTION_PRD.md), [operator handoff](../HANDOFF.md) | Record owners and approval for remaining release gates. |
+| Release documentation | PASS | [Production PRD](PRODUCTION_PRD.md), [operator handoff](HANDOFF.md) | Record owners and approval for remaining release gates. |
 | Frontend tests | PASS | 247 passed with Vitest 4.1.12 after installing the candidate lockfile. | Retain the GitHub app job evidence. |
 | Solidity tests | PASS | 32 passed with Solidity 0.8.24 and Foundry 1.10.1. [Solidity suite](../test/ShotLog.t.sol). | Retain the GitHub contracts job evidence. |
 | Spike tests | PASS | 4 passed with Solidity 0.8.24 and Foundry 1.10.1. [Foundry spike suite](../spike/test/DianaProbe.t.sol). | Retain the GitHub contracts job evidence. |
