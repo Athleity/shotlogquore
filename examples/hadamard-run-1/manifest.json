@@ -1,0 +1,39 @@
+{
+  "backend": {
+    "kind": "simulator",
+    "name": "Node.js custom sampler",
+    "provider": "Local demo"
+  },
+  "calibration": null,
+  "circuitHash": "0xf63e393c33c4cd6ca99ba860797c9d61d46fc74b83e868c22282916bf8128fe2",
+  "compilation": null,
+  "evidence": {
+    "backend": "application_captured",
+    "calibration": "unavailable",
+    "circuitHash": "derived",
+    "compilation": "unavailable",
+    "finishedAt": "unavailable",
+    "jobId": "unavailable",
+    "resultHash": "derived",
+    "resultKind": "application_captured",
+    "seed": "unavailable",
+    "shots": "application_captured",
+    "software": "application_captured",
+    "startedAt": "unavailable",
+    "version": "application_captured"
+  },
+  "finishedAt": null,
+  "jobId": null,
+  "resultHash": "0x1e4dd5367cf92a598846daeb27f71c5a5146650e45c651c04e7150ecbd91af10",
+  "resultKind": "counts",
+  "seed": null,
+  "shots": 1000,
+  "software": {
+    "lockfileHash": null,
+    "pythonVersion": null,
+    "sdk": "Node.js custom sampling script",
+    "sdkVersion": "v26.8.1"
+  },
+  "startedAt": null,
+  "version": "shotlog-manifest-1"
+}
